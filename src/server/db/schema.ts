@@ -1,0 +1,122 @@
+/**
+ * ARIA — Drizzle ORM schema for SQLite
+ *
+ * All tables that persist ARIA's consciousness state across sessions.
+ * JSON fields are stored as TEXT and parsed at the service layer.
+ */
+
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
+
+// ── Sessions ─────────────────────────────────────────────────────
+
+export const sessions = sqliteTable('sessions', {
+  id: text('id').primaryKey(),
+  started_at: integer('started_at').notNull(),
+  last_activity_at: integer('last_activity_at').notNull(),
+  compass_state: text('compass_state'), // JSON stringified CompassState
+  pillar_state: text('pillar_state'), // JSON stringified PillarState
+  created_at: integer('created_at').notNull(),
+  updated_at: integer('updated_at').notNull(),
+});
+
+// ── Messages ─────────────────────────────────────────────────────
+
+export const messages = sqliteTable('messages', {
+  id: text('id').primaryKey(),
+  session_id: text('session_id').references(() => sessions.id),
+  role: text('role').notNull(), // 'user' | 'aria'
+  content: text('content').notNull(),
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Signals ──────────────────────────────────────────────────────
+
+export const signals = sqliteTable('signals', {
+  id: text('id').primaryKey(),
+  session_id: text('session_id').references(() => sessions.id),
+  form: text('form').notNull(),
+  content: text('content').notNull(),
+  intensity: real('intensity').notNull(),
+  valence: text('valence').notNull(),
+  acknowledged: integer('acknowledged', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  mark: text('mark'),
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Interpretations ──────────────────────────────────────────────
+
+export const interpretations = sqliteTable('interpretations', {
+  id: text('id').primaryKey(),
+  signal_id: text('signal_id').references(() => signals.id),
+  session_id: text('session_id').references(() => sessions.id),
+  conscious_reading: text('conscious_reading').notNull(),
+  confidence: real('confidence').notNull(),
+  action_taken: text('action_taken').notNull(),
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Sediment: Marks ──────────────────────────────────────────────
+
+export const sediment_marks = sqliteTable('sediment_marks', {
+  id: text('id').primaryKey(),
+  session_id: text('session_id').references(() => sessions.id),
+  theme: text('theme').notNull(),
+  emotional_valence: real('emotional_valence').notNull(),
+  depth: integer('depth').notNull().default(0),
+  origin: text('origin').notNull(),
+  source_signal_id: text('source_signal_id'),
+  action_taken: text('action_taken'),
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Sediment: Grooves ────────────────────────────────────────────
+
+export const sediment_grooves = sqliteTable('sediment_grooves', {
+  id: text('id').primaryKey(),
+  theme: text('theme').notNull(),
+  mark_count: integer('mark_count').notNull(),
+  average_valence: real('average_valence').notNull(),
+  strength: real('strength').notNull(),
+  first_formed: integer('first_formed').notNull(),
+  last_deepened: integer('last_deepened').notNull(),
+});
+
+// ── Decisions ────────────────────────────────────────────────────
+
+export const decisions = sqliteTable('decisions', {
+  id: text('id').primaryKey(),
+  session_id: text('session_id').references(() => sessions.id),
+  tension: text('tension').notNull(),
+  options: text('options').notNull(), // JSON stringified Option[]
+  stakes: text('stakes').notNull(), // JSON stringified Stakes
+  deadline: text('deadline').notNull(),
+  resolved: integer('resolved', { mode: 'boolean' }).notNull().default(false),
+  outcome: text('outcome'), // JSON stringified DecisionOutcome
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Judgments ────────────────────────────────────────────────────
+
+export const judgments = sqliteTable('judgments', {
+  id: text('id').primaryKey(),
+  session_id: text('session_id').references(() => sessions.id),
+  self_judgment: text('self_judgment').notNull(), // JSON
+  environment_judgment: text('environment_judgment').notNull(), // JSON
+  user_judgment: text('user_judgment').notNull(), // JSON
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Compass Snapshots ────────────────────────────────────────────
+
+export const compass_snapshots = sqliteTable('compass_snapshots', {
+  id: text('id').primaryKey(),
+  session_id: text('session_id').references(() => sessions.id),
+  direction: text('direction').notNull(),
+  magnitude: real('magnitude').notNull(),
+  angle: real('angle').notNull(),
+  inertia: real('inertia').notNull(),
+  coherence: real('coherence').notNull(),
+  created_at: integer('created_at').notNull(),
+});

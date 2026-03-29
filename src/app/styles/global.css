@@ -1,0 +1,131 @@
+/* ── ARIA — Global Styles ───────────────────────────────────────── */
+
+:root {
+  /* Background */
+  --aria-bg-deepest: #030712;
+  --aria-bg-deep: #020810;
+  --aria-bg-surface: #0a0a0f;
+  --aria-bg-elevated: #12121a;
+  --aria-bg-overlay: #030712ee;
+
+  /* Text */
+  --aria-text-primary: #e2e8f0;
+  --aria-text-secondary: #94a3b8;
+  --aria-text-muted: #64748b;
+  --aria-text-faint: #374151;
+  --aria-text-ghost: #1e293b;
+  --aria-text-accent: #c4b5fd;
+  --aria-text-label: #1e3a5f;
+  --aria-text-dim: #4b5563;
+
+  /* Accent — Indigo / Purple spectrum */
+  --aria-indigo: #6366f1;
+  --aria-purple: #8b5cf6;
+  --aria-violet: #7c3aed;
+  --aria-violet-deep: #6d28d9;
+  --aria-violet-darker: #4c1d95;
+  --aria-violet-darkest: #3b0764;
+  --aria-purple-light: #a78bfa;
+  --aria-fuchsia: #e879f9;
+  --aria-indigo-light: #818cf8;
+  --aria-purple-mid: #c084fc;
+  --aria-violet-muted: #a855f7;
+
+  /* Borders */
+  --aria-border: #0f172a;
+  --aria-border-accent: rgba(99, 102, 241, 0.15);
+  --aria-border-subtle: #1e1b4b;
+  --aria-border-deep: #312e81;
+
+  /* Surfaces for cards */
+  --aria-card-user-bg: #060d1a;
+  --aria-card-user-border: #0f1f35;
+  --aria-card-aria-bg: #06030f;
+  --aria-card-aria-border: #1a0f35;
+
+  /* Font */
+  --aria-font-mono: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+
+  /* Transitions */
+  --aria-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --aria-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Reset & Base ──────────────────────────────────────────────── */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background: var(--aria-bg-deepest);
+  color: var(--aria-text-primary);
+  font-family: var(--aria-font-mono);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--aria-border-subtle);
+  border-radius: 2px;
+}
+
+/* ── Animations ────────────────────────────────────────────────── */
+
+@keyframes ariabeat {
+  0%, 100% { opacity: 1; r: 2; }
+  50% { opacity: 0.3; r: 4; }
+}
+
+@keyframes subcflicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scanline {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100vh); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 4px var(--aria-violet); opacity: 1; }
+  50% { box-shadow: 0 0 12px var(--aria-violet); opacity: 0.6; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ── Utility ───────────────────────────────────────────────────── */
+
+textarea::placeholder {
+  color: var(--aria-text-ghost);
+}
+
+textarea {
+  resize: none;
+}

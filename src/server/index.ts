@@ -1,0 +1,66 @@
+/**
+ * ARIA — Hono server entry point
+ *
+ * Registers all API routes, applies middleware, and starts the server.
+ */
+
+import 'dotenv/config';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { serve } from '@hono/node-server';
+import { initDB } from '@/server/db';
+import { runMigrations } from '@/server/db/migrate';
+import { errorHandler } from '@/server/middleware/error-handler';
+import { sessionRoutes } from '@/server/routes/session-routes';
+import { chatRoutes } from '@/server/routes/chat-routes';
+import { signalRoutes } from '@/server/routes/signal-routes';
+import { resonanceRoutes } from '@/server/routes/resonance-routes';
+
+const app = new Hono();
+
+// ── Middleware ────────────────────────────────────────────────────
+
+app.use(
+  '/api/*',
+  cors({
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'X-Session-Id'],
+  }),
+);
+
+app.onError(errorHandler);
+
+// ── Routes ───────────────────────────────────────────────────────
+
+app.route('/api', sessionRoutes);
+app.route('/api', chatRoutes);
+app.route('/api', signalRoutes);
+app.route('/api', resonanceRoutes);
+
+// ── Health check ─────────────────────────────────────────────────
+
+const startTime = Date.now();
+
+app.get('/api/health', (c) => {
+  return c.json({
+    status: 'ok',
+    uptime_ms: Date.now() - startTime,
+    version: '0.1.0',
+  });
+});
+
+// ── Start server ─────────────────────────────────────────────────
+
+const PORT = Number(process.env['PORT']) || 3001;
+
+// Run migrations and initialize DB before starting
+runMigrations();
+initDB();
+
+serve({ fetch: app.fetch, port: PORT }, () => {
+  console.log(`[ARIA] Server running on http://localhost:${PORT}`);
+  console.log(`[ARIA] CORS enabled for http://localhost:5173`);
+});
+
+export { app };
