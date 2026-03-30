@@ -12,6 +12,7 @@ import type { DecisionPoint, DecisionOutcome } from '@/features/consciousness/ty
 import type { SedimentLayer } from '@/features/sediment/types/sediment.types';
 import type { EnvironmentState, SessionState } from '@/features/environment/types/environment.types';
 import type { JudgmentCycle } from '@/features/environment/types/judgment.types';
+import type { DeathEvent } from '@/features/lifecycle/types/lifecycle.types';
 
 // ── Chat ──────────────────────────────────────────────────────────
 
@@ -30,6 +31,8 @@ export interface ChatMessageResponse {
   judgment: JudgmentCycle | null;
   sediment_depth: number;
   timestamp: Timestamp;
+  /** Present when a generation died during this cycle (lifecycle enabled) */
+  death_event?: DeathEvent | null;
 }
 
 // ── Session ───────────────────────────────────────────────────────

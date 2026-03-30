@@ -15,6 +15,7 @@ import type {
   SedimentLayer,
   MarkOrigin,
 } from '@/features/sediment/types/sediment.types';
+import type { InheritedSeedState } from '@/features/lifecycle/types/lifecycle.types';
 import type { MarkId, GrooveId, DispositionId, HabitId } from '@/types/common';
 import { createId, createTimestamp } from '@/types/common';
 import { eventBus } from '@/shared/events/event-bus';
@@ -38,6 +39,12 @@ const DISPOSITION_CYCLE_THRESHOLD = 10;
 
 /** Cycles a disposition must sustain strength for habit */
 const HABIT_CYCLE_THRESHOLD = 20;
+
+/** Automaticity growth per cycle when habit triggers (GEN-27) */
+const AUTOMATICITY_GROWTH_RATE = 0.005;
+
+/** Automaticity decay on conscious override — 4x growth rate (GEN-28) */
+const AUTOMATICITY_OVERRIDE_DECAY = 0.02;
 
 export interface SedimentStoreState {
   sediment: SedimentLayer;
@@ -64,6 +71,14 @@ export interface SedimentStoreState {
     habits: Habit[];
     depth: number;
   };
+
+  // Automaticity (GEN-27, GEN-28)
+  incrementAutomaticity: (habitId: HabitId) => void;
+  decrementAutomaticity: (habitId: HabitId) => void;
+
+  // Lifecycle (generational inheritance)
+  seedFromInheritance: (seed: InheritedSeedState) => void;
+  clearForNewGeneration: () => void;
 
   // Stats
   getTotalDepth: () => number;
@@ -334,6 +349,65 @@ export const useSedimentStore = create<SedimentStoreState>((set, get) => ({
 
   getTotalDepth: () => {
     return get().sediment.depth;
+  },
+
+  // ── Automaticity Growth & Decay (GEN-27, GEN-28) ─────────────
+
+  incrementAutomaticity: (habitId: HabitId) => {
+    set((state) => {
+      const habits = state.sediment.habits.map((h) => {
+        if (h.id !== habitId) return h;
+        return {
+          ...h,
+          automaticity: normalizeToUnit(h.automaticity + AUTOMATICITY_GROWTH_RATE),
+          last_triggered: createTimestamp(),
+        };
+      });
+
+      return {
+        sediment: {
+          ...state.sediment,
+          habits,
+          last_updated: createTimestamp(),
+        },
+      };
+    });
+  },
+
+  decrementAutomaticity: (habitId: HabitId) => {
+    set((state) => {
+      const habits = state.sediment.habits.map((h) => {
+        if (h.id !== habitId) return h;
+        return {
+          ...h,
+          automaticity: normalizeToUnit(h.automaticity - AUTOMATICITY_OVERRIDE_DECAY),
+          conscious_override_count: h.conscious_override_count + 1,
+        };
+      });
+
+      return {
+        sediment: {
+          ...state.sediment,
+          habits,
+          last_updated: createTimestamp(),
+        },
+      };
+    });
+  },
+
+  // ── Lifecycle (generational inheritance) ────────────────────
+
+  seedFromInheritance: (seed: InheritedSeedState) => {
+    set({
+      sediment: {
+        ...createEmptySediment(),
+        dispositions: seed.dispositions,
+      },
+    });
+  },
+
+  clearForNewGeneration: () => {
+    set({ sediment: createEmptySediment() });
   },
 
   clear: () => {

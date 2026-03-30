@@ -15,6 +15,7 @@ import { sessionRoutes } from '@/server/routes/session-routes';
 import { chatRoutes } from '@/server/routes/chat-routes';
 import { signalRoutes } from '@/server/routes/signal-routes';
 import { resonanceRoutes } from '@/server/routes/resonance-routes';
+import { genealogyRoutes } from '@/server/routes/genealogy-routes';
 
 const app = new Hono();
 
@@ -37,6 +38,7 @@ app.route('/api', sessionRoutes);
 app.route('/api', chatRoutes);
 app.route('/api', signalRoutes);
 app.route('/api', resonanceRoutes);
+app.route('/api', genealogyRoutes);
 
 // ── Health check ─────────────────────────────────────────────────
 

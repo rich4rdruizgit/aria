@@ -5,7 +5,7 @@
  * Every subsystem communicates exclusively through this bus.
  */
 
-import type { Timestamp, SignalId, DecisionId, MarkId, GrooveId, DispositionId, HabitId } from '@/types/common';
+import type { Timestamp, SignalId, DecisionId, MarkId, GrooveId, DispositionId, HabitId, GenerationId } from '@/types/common';
 import type { Signal, Valence } from '@/features/consciousness/types/signal.types';
 import type { ActionTaken } from '@/features/consciousness/types/interpretation.types';
 import type { DecisionPoint, DecisionOutcome } from '@/features/consciousness/types/decision.types';
@@ -42,7 +42,9 @@ export type EventType =
   | 'sediment:habit_formed'
   | 'compass:updated'
   | 'pillar:updated'
-  | 'environment:changed';
+  | 'environment:changed'
+  | 'lifecycle:death_detected'
+  | 'lifecycle:generation_born';
 
 /** Type-safe payload map — each event type maps to its specific payload */
 export interface EventPayloadMap {
@@ -74,6 +76,16 @@ export interface EventPayloadMap {
   'compass:updated': { delta: CompassDelta; new_angle: number; new_magnitude: number };
   'pillar:updated': { pillar: string; new_value: number; delta: number; source: string };
   'environment:changed': { state: EnvironmentState; changed_fields: string[] };
+  'lifecycle:death_detected': {
+    generation_id: string;
+    cause: string;
+    biological_age: number;
+  };
+  'lifecycle:generation_born': {
+    generation_id: string;
+    parent_id: string | null;
+    number: number;
+  };
 }
 
 /** A typed event on the bus */

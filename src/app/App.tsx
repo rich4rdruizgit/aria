@@ -6,6 +6,8 @@ import { CompassVisualization } from '@/features/compass/components/CompassVisua
 import { PillarBar } from '@/features/compass/components/PillarBar';
 import { useCompassStore } from '@/features/consciousness/stores/compass-store';
 import { DreamStream } from '@/features/subconscious/components/DreamStream';
+import { useChat } from '@/features/chat/hooks/useChat';
+import { StateTimeline } from '@/features/state-timeline/components/StateTimeline';
 
 type Tab = 'interact' | 'architecture';
 
@@ -66,11 +68,15 @@ const PILLAR_CONFIG = [
 function InteractView() {
   const compass = useCompassStore((s) => s.compass);
   const pillars = useCompassStore((s) => s.pillars);
+  const { messages, loading, sendMessage, cycleEntries } = useChat();
 
   return (
     <div style={interactStyles.layout}>
-      {/* Chat — left side */}
-      <ChatContainer />
+      {/* State Timeline — far left panel */}
+      <StateTimeline entries={cycleEntries} />
+
+      {/* Chat — center */}
+      <ChatContainer messages={messages} loading={loading} sendMessage={sendMessage} />
 
       {/* Sidebar — right side */}
       <aside style={interactStyles.sidebar}>

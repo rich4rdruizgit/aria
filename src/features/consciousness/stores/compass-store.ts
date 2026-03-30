@@ -60,6 +60,7 @@ export interface CompassStoreState {
   updatePillar: (key: string, delta: number) => void;
   violatePillar: (key: string) => void;
   alignPillar: (key: string) => void;
+  restorePillars: (pillars: PillarState) => void;
   resumeSession: () => void;
   applyDelta: (delta: CompassDelta) => void;
   getActivePillars: () => [string, PillarValue][];
@@ -170,6 +171,10 @@ export const useCompassStore = create<CompassStoreState>((set, get) => ({
   alignPillar: (key: string) => {
     const { updatePillar } = get();
     updatePillar(key, ALIGN_REWARD);
+  },
+
+  restorePillars: (pillars: PillarState) => {
+    set({ pillars });
   },
 
   resumeSession: () => {

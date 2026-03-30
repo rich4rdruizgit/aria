@@ -5,12 +5,17 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
-import { useChat } from '@/features/chat/hooks/useChat';
+import type { ChatMessage } from '@/features/chat/hooks/useChat';
 import { MessageBubble } from '@/features/chat/components/MessageBubble';
 import { SignalIndicator } from '@/features/chat/components/SignalIndicator';
 
-export function ChatContainer() {
-  const { messages, loading, sendMessage } = useChat();
+interface ChatContainerProps {
+  messages: ChatMessage[];
+  loading: boolean;
+  sendMessage: (content: string) => Promise<void>;
+}
+
+export function ChatContainer({ messages, loading, sendMessage }: ChatContainerProps) {
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);

@@ -1,0 +1,11 @@
+/**
+ * ARIA — Feature flags
+ *
+ * Simple env-based feature gating.
+ * Each flag is a pure function that reads from process.env.
+ */
+
+/** Whether the generational lifecycle system is active */
+export function isLifecycleEnabled(): boolean {
+  return process.env['ARIA_LIFECYCLE_ENABLED'] === 'true';
+}

@@ -71,10 +71,35 @@ export class ServerResonanceService {
   }
 
   /**
+   * Compute resonance saturation: what fraction of all patterns
+   * are currently above a high activation count threshold.
+   * 0.0 = nothing resonates, 1.0 = everything resonates (saturated).
+   *
+   * GEN-29: saturation = activated_patterns / total_patterns
+   * A pattern is considered "activated" if its activation_count exceeds
+   * the saturation activation threshold (default 5).
+   */
+  async computeSaturation(
+    sessionId: string,
+    db: DB,
+    activationCountThreshold: number = 5,
+  ): Promise<number> {
+    const patterns = await this.loadPatterns(sessionId, db);
+
+    if (patterns.length === 0) return 0;
+
+    const activatedCount = patterns.filter(
+      (p) => p.activation_count > activationCountThreshold,
+    ).length;
+
+    return Math.min(1, Math.max(0, activatedCount / patterns.length));
+  }
+
+  /**
    * Load all sediment patterns for a session from the database.
    * Converts grooves and marks into ResonancePattern format.
    */
-  private async loadPatterns(
+  protected async loadPatterns(
     sessionId: string,
     db: DB,
   ): Promise<ResonancePattern[]> {

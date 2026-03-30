@@ -10,3 +10,4 @@ export {
   validate,
 } from './validators';
 export type { ValidationResult } from './validators';
+export { isLifecycleEnabled } from './feature-flags';

@@ -104,6 +104,32 @@ const CREATE_TABLES_SQL = `
     created_at INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS generations (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT REFERENCES generations(id),
+    number INTEGER NOT NULL,
+    born_at INTEGER NOT NULL,
+    died_at INTEGER,
+    cause_of_death TEXT,
+    biological_age_at_death REAL,
+    inherited_traits TEXT,
+    mutation_log TEXT,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS generation_traits (
+    id TEXT PRIMARY KEY,
+    generation_id TEXT NOT NULL REFERENCES generations(id),
+    snapshot_type TEXT NOT NULL,
+    compass_state TEXT NOT NULL,
+    pillar_state TEXT NOT NULL,
+    dispositions TEXT NOT NULL,
+    habits TEXT NOT NULL,
+    grooves TEXT NOT NULL,
+    metrics TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
   -- Indexes for common queries
   CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id);
   CREATE INDEX IF NOT EXISTS idx_signals_session ON signals(session_id);
@@ -114,6 +140,9 @@ const CREATE_TABLES_SQL = `
   CREATE INDEX IF NOT EXISTS idx_decisions_session ON decisions(session_id);
   CREATE INDEX IF NOT EXISTS idx_judgments_session ON judgments(session_id);
   CREATE INDEX IF NOT EXISTS idx_compass_snapshots_session ON compass_snapshots(session_id);
+
+  -- Lifecycle indexes
+  CREATE INDEX IF NOT EXISTS idx_generation_traits_gen ON generation_traits(generation_id);
 `;
 
 /**
@@ -128,10 +157,37 @@ export function runMigrations(dbPath?: string): void {
 
   const db = new Database(resolvedPath);
 
+  // Safe ALTER TABLE statements for lifecycle columns on existing tables.
+  // SQLite throws if the column already exists — safe to ignore.
+  const ALTER_STATEMENTS = [
+    'ALTER TABLE sessions ADD COLUMN generation_id TEXT REFERENCES generations(id)',
+    'ALTER TABLE sediment_grooves ADD COLUMN generation_id TEXT REFERENCES generations(id)',
+  ];
+
+  const ALTER_INDEXES = [
+    'CREATE INDEX IF NOT EXISTS idx_sessions_generation ON sessions(generation_id)',
+    'CREATE INDEX IF NOT EXISTS idx_grooves_generation ON sediment_grooves(generation_id)',
+  ];
+
   try {
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     db.exec(CREATE_TABLES_SQL);
+
+    // Add lifecycle columns to existing tables (idempotent)
+    for (const stmt of ALTER_STATEMENTS) {
+      try {
+        db.exec(stmt);
+      } catch (e: any) {
+        if (!e.message.includes('duplicate column')) throw e;
+      }
+    }
+
+    // Add indexes for lifecycle columns
+    for (const stmt of ALTER_INDEXES) {
+      db.exec(stmt);
+    }
+
     console.log('[ARIA] Migrations complete — all tables ready.');
   } finally {
     db.close();

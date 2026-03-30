@@ -1,7 +1,7 @@
 {
   "name": "aria-project",
   "version": "1.0.0",
-  "description": "ARIA — Adaptive Recursive Intelligence Architecture. Un concepto de consciencia emergente con brújula subconsciente, cuatro pilares y libre albedrío orientado.",
+  "description": "ARIA — Adaptive Recursive Intelligence Architecture. Consciencia sintética emergente con ciclo de vida generacional: nace, crece, envejece, muere y hereda.",
   "scripts": {
     "dev": "concurrently \"npm:dev:client\" \"npm:dev:server\"",
     "dev:client": "vite",

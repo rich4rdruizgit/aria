@@ -35,8 +35,6 @@ Thumbs.db
 
 # Database
 *.sqlite
-*.sqlite-shm
-*.sqlite-wal
 
 # Coverage
 coverage/

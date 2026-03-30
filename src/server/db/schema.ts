@@ -120,3 +120,35 @@ export const compass_snapshots = sqliteTable('compass_snapshots', {
   coherence: real('coherence').notNull(),
   created_at: integer('created_at').notNull(),
 });
+
+// ── Generations ─────────────────────────────────────────────────
+
+export const generations = sqliteTable('generations', {
+  id: text('id').primaryKey(),
+  parent_id: text('parent_id').references((): any => generations.id),
+  number: integer('number').notNull(),
+  born_at: integer('born_at').notNull(),
+  died_at: integer('died_at'),
+  cause_of_death: text('cause_of_death'),
+  biological_age_at_death: real('biological_age_at_death'),
+  inherited_traits: text('inherited_traits'), // JSON: InheritedSeedState
+  mutation_log: text('mutation_log'), // JSON: MutationRecord[]
+  created_at: integer('created_at').notNull(),
+});
+
+// ── Generation Trait Snapshots ───────────────────────────────────
+
+export const generation_traits = sqliteTable('generation_traits', {
+  id: text('id').primaryKey(),
+  generation_id: text('generation_id')
+    .notNull()
+    .references(() => generations.id),
+  snapshot_type: text('snapshot_type').notNull(), // 'birth' | 'death'
+  compass_state: text('compass_state').notNull(), // JSON: CompassState
+  pillar_state: text('pillar_state').notNull(), // JSON: PillarState
+  dispositions: text('dispositions').notNull(), // JSON: Disposition[]
+  habits: text('habits').notNull(), // JSON: Habit[]
+  grooves: text('grooves').notNull(), // JSON: Groove[]
+  metrics: text('metrics').notNull(), // JSON: LifecycleMetrics
+  created_at: integer('created_at').notNull(),
+});

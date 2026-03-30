@@ -9,6 +9,7 @@ import type { Signal } from '@/features/consciousness/types/signal.types';
 import { useCompassStore } from '@/features/consciousness/stores/compass-store';
 import { useSignalStore } from '@/features/consciousness/stores/signal-store';
 import { useEnvironmentStore } from '@/features/environment/stores/environment-store';
+import type { CycleEntry } from '@/features/state-timeline/types/timeline.types';
 
 export interface ChatMessage {
   id: string;
@@ -22,6 +23,7 @@ interface UseChatReturn {
   messages: ChatMessage[];
   loading: boolean;
   connected: boolean;
+  cycleEntries: CycleEntry[];
   sendMessage: (content: string) => Promise<void>;
   clearMessages: () => void;
   onTypingStart: () => void;
@@ -45,6 +47,7 @@ export function useChat(): UseChatReturn {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [cycleEntries, setCycleEntries] = useState<CycleEntry[]>([]);
   const sessionIdRef = useRef<string>('');
 
   // Connect session on mount
@@ -75,6 +78,10 @@ export function useChat(): UseChatReturn {
               new_pull: res.compass.pull,
               source: 'session_restore',
             });
+          }
+
+          if (res.pillars) {
+            useCompassStore.getState().restorePillars(res.pillars);
           }
 
           eventBus.emit('session:connect', { session_id: res.session.id, timestamp: createTimestamp() }, 'chat');
@@ -153,6 +160,50 @@ export function useChat(): UseChatReturn {
         );
       }
 
+      // Emit lifecycle events if death detected in this cycle
+      if (response.death_event) {
+        eventBus.emit(
+          'lifecycle:death_detected',
+          {
+            generation_id: response.death_event.generation_id as string,
+            cause: response.death_event.cause,
+            biological_age: response.death_event.biological_age,
+          },
+          'chat',
+        );
+      }
+
+      // Build and prepend CycleEntry
+      setCycleEntries((prev) => {
+        const entry: CycleEntry = {
+          id: `cycle-${Date.now()}-${prev.length + 1}`,
+          cycle_number: prev.length + 1,
+          timestamp: Date.now(),
+          compass: response.compass_delta
+            ? {
+                angle_shift: response.compass_delta.angle_shift,
+                magnitude_delta: response.compass_delta.magnitude_delta,
+                new_direction: response.compass_delta.new_direction,
+                new_pull: response.compass_delta.new_pull,
+              }
+            : undefined,
+          pillar_deltas: (response.pillar_deltas ?? []).map((pd) => ({
+            pillar: pd.pillar,
+            delta: pd.delta,
+            reason: pd.reason,
+          })),
+          environment: response.environment_snapshot
+            ? {
+                weather: response.environment_snapshot.weather,
+                terrain: response.environment_snapshot.terrain,
+                light: response.environment_snapshot.light,
+              }
+            : undefined,
+          signal_count: response.signals?.length ?? 0,
+        };
+        return [entry, ...prev];
+      });
+
       const ariaMsg = createMessage('assistant', response.reply, response.signals);
       setMessages((prev) => [...prev, ariaMsg]);
     } catch (error) {
@@ -194,5 +245,5 @@ export function useChat(): UseChatReturn {
     );
   }, []);
 
-  return { messages, loading, connected, sendMessage, clearMessages, onTypingStart, onTypingStop };
+  return { messages, loading, connected, cycleEntries, sendMessage, clearMessages, onTypingStart, onTypingStop };
 }

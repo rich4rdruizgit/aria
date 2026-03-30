@@ -20,6 +20,7 @@ export type GrooveId = Brand<string, 'GrooveId'>;
 export type MarkId = Brand<string, 'MarkId'>;
 export type DispositionId = Brand<string, 'DispositionId'>;
 export type HabitId = Brand<string, 'HabitId'>;
+export type GenerationId = Brand<string, 'GenerationId'>;
 
 /** Unix-epoch milliseconds, branded to prevent raw number confusion */
 export type Timestamp = Brand<number, 'Timestamp'>;
