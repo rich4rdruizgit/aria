@@ -232,7 +232,7 @@ export function mountWorldBuilder(
       });
       const fill = el('div', {
         style: `
-          width: 50%;
+          width: 5%;
           height: 100%;
           background: ${PILLAR_COLORS[pillar]};
           border-radius: 3px;
