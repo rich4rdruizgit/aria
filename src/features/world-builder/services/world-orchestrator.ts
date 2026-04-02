@@ -74,37 +74,22 @@ export interface OrchestratorStats {
 const CONNECTION_RETRY_MS = 30_000;
 const MAX_RECENT_ACTIONS_FOR_PROMPT = 5;
 
-// ── Default Pillar & Compass States (MVP) ────────────────────────
+// ── Compass Store Bridge ────────────────────────────────────────
+// Read pillars & compass from the REAL consciousness store.
+// This ensures the World Builder and Interact tabs share the same ARIA.
 
-function createDefaultPillarState(): PillarState {
-  const defaultPillar = (value: number): PillarValue => ({
-    current: value,
-    baseline: value,
-    momentum: 0,
-    last_judgment_impact: 0,
-  });
+import { useCompassStore } from '@/features/consciousness/stores/compass-store';
 
-  return {
-    self: defaultPillar(0.5),
-    temporal: defaultPillar(0.5),
-    consequences: defaultPillar(0.5),
-    agency: defaultPillar(0.5),
-  };
+function readPillarState(): PillarState {
+  return useCompassStore.getState().pillars;
 }
 
-function createDefaultCompassState(): CompassState {
-  return {
-    direction: 'unoriented',
-    magnitude: 0.5,
-    symbol: '?',
-    pull: 'nowhere yet',
-    angle: 0,
-    inertia: 0.3,
-    coherence: 0.5,
-    drift_rate: 0,
-    last_calibration: createTimestamp(),
-    history: [],
-  };
+function readCompassState(): CompassState {
+  return useCompassStore.getState().compass;
+}
+
+function writePillarDelta(key: string, delta: number): void {
+  useCompassStore.getState().updatePillar(key, delta);
 }
 
 // ── WorldOrchestrator ────────────────────────────────────────────
@@ -118,8 +103,6 @@ export class WorldOrchestrator {
 
   // ── State ───────────────────────────────────────────────────
   private worldState: ARIAWorldState | null = null;
-  private pillarState: PillarState = createDefaultPillarState();
-  private compassState: CompassState = createDefaultCompassState();
   private cycleContext: CycleContext = {
     current_cycle: 0,
     structures_built_this_cycle: 0,
@@ -127,6 +110,17 @@ export class WorldOrchestrator {
     consecutive_weather_cycles: 0,
   };
   private activeSignals: SubconsciousSignal[] = [];
+
+  /** Read pillars from the shared consciousness store. */
+  private get pillarState(): PillarState {
+    return readPillarState();
+  }
+
+  /** Read compass from the shared consciousness store. */
+  private get compassState(): CompassState {
+    return readCompassState();
+  }
+
   private ollamaConnected = false;
   private connectionRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private initialized = false;
@@ -260,8 +254,8 @@ export class WorldOrchestrator {
 
     // Reset internal state for new generation
     this.worldState = newWorld;
-    this.pillarState = createDefaultPillarState();
-    this.compassState = createDefaultCompassState();
+    // Pillars & compass are managed by the shared compass store — reset via store
+    useCompassStore.getState().reset();
     this.cycleContext = {
       current_cycle: 0,
       structures_built_this_cycle: 0,
@@ -532,17 +526,12 @@ export class WorldOrchestrator {
   // ── Pillar Management (MVP) ────────────────────────────────────
 
   /**
-   * Apply accumulated pillar deltas from tool execution.
-   * Clamp values between 0.0 and 1.0.
+   * Apply accumulated pillar deltas via the shared compass store.
+   * This ensures both tabs see the same pillar values.
    */
   private applyPillarDeltas(deltas: PillarDelta[]): void {
     for (const d of deltas) {
-      const pillar = this.pillarState[d.pillar];
-      if (!pillar) continue;
-
-      pillar.current = clamp(pillar.current + d.delta, 0.0, 1.0);
-      pillar.momentum = d.delta;
-      pillar.last_judgment_impact = d.delta;
+      writePillarDelta(d.pillar, d.delta);
     }
   }
 
