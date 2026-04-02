@@ -85,6 +85,7 @@ export function mountWorldBuilder(
   let ageValue: HTMLElement;
   let phaseValue: HTMLElement;
   let pillarBars: Record<string, HTMLElement> = {};
+  let pillarLabels: Record<string, HTMLElement> = {};
   let compassDirection: HTMLElement;
   let compassMagnitude: HTMLElement;
   let compassAngle: HTMLElement;
@@ -217,10 +218,19 @@ export function mountWorldBuilder(
 
     for (const pillar of ['self', 'temporal', 'consequences', 'agency'] as const) {
       const barRow = el('div', { style: 'margin-bottom: 4px;' });
-      const label = el('div', {
-        textContent: pillar,
-        style: 'font-size: 10px; color: #999; margin-bottom: 1px; text-transform: capitalize;',
+      const labelRow = el('div', {
+        style: 'display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1px;',
       });
+      const label = el('span', {
+        textContent: pillar,
+        style: 'font-size: 10px; color: #999; text-transform: capitalize;',
+      });
+      const pctLabel = el('span', {
+        textContent: '5%',
+        style: 'font-size: 10px; color: #666; font-family: monospace;',
+      });
+      labelRow.appendChild(label);
+      labelRow.appendChild(pctLabel);
       const track = el('div', {
         style: `
           width: 100%;
@@ -240,10 +250,11 @@ export function mountWorldBuilder(
         `,
       });
       track.appendChild(fill);
-      barRow.appendChild(label);
+      barRow.appendChild(labelRow);
       barRow.appendChild(track);
       panel.appendChild(barRow);
       pillarBars[pillar] = fill;
+      pillarLabels[pillar] = pctLabel;
     }
 
     // Separator
@@ -654,7 +665,12 @@ export function mountWorldBuilder(
     for (const [pillar, value] of Object.entries(snapshot)) {
       const bar = pillarBars[pillar];
       if (bar) {
-        bar.style.width = `${Math.round(value * 100)}%`;
+        const pct = Math.round(value * 100);
+        bar.style.width = `${pct}%`;
+      }
+      const lbl = pillarLabels[pillar];
+      if (lbl) {
+        lbl.textContent = `${Math.round(value * 100)}%`;
       }
     }
   }
@@ -867,25 +883,23 @@ export function mountWorldBuilder(
       // 4. Listen for window resize
       window.addEventListener('resize', resizeCanvas);
 
-      // 5. Create orchestrator
-      orchestrator = new WorldOrchestrator(options.orchestratorConfig);
-
-      // 6. Subscribe to events
-      unsubscribe = orchestrator.on(handleEvent);
-
-      // 7. Initialize orchestrator (loads/creates world, checks Ollama)
-      await orchestrator.init();
-
-      // 8. Update connection status
-      setConnectionStatus(orchestrator.isConnected());
-
-      // 9. Read initial pillar & compass state from shared store
+      // 5. Subscribe to compass store FIRST (before anything async)
       syncFromCompassStore();
-
-      // 10. Subscribe to compass store for reactive updates
       compassUnsub = useCompassStore.subscribe(syncFromCompassStore);
 
-      // 11. Start render loop
+      // 6. Create orchestrator
+      orchestrator = new WorldOrchestrator(options.orchestratorConfig);
+
+      // 7. Subscribe to events
+      unsubscribe = orchestrator.on(handleEvent);
+
+      // 8. Initialize orchestrator (loads/creates world, checks Ollama)
+      await orchestrator.init();
+
+      // 9. Update connection status
+      setConnectionStatus(orchestrator.isConnected());
+
+      // 10. Start render loop
       renderLoop();
     },
 
