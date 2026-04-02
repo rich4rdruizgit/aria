@@ -236,7 +236,7 @@ export class WorldOrchestrator {
    * Create a brand new world from scratch (or inherited from a dead generation).
    */
   async createNewWorld(seed?: number, inheritedWorld?: ARIAWorldState): Promise<ARIAWorldState> {
-    this.requireInit();
+    // No requireInit — this is called BY init() before initialized is set
 
     const generationNumber = inheritedWorld
       ? inheritedWorld.metadata.generation_number + 1
