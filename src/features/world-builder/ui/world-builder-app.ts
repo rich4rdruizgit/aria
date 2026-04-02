@@ -12,6 +12,7 @@
 import { WorldOrchestrator, type WorldEvent, type WorldOrchestratorConfig } from '../services/world-orchestrator';
 import { WorldRenderer, type CameraState } from '../renderer/world-renderer';
 import type { ARIAWorldState, ARIACycleResponse } from '../types/world.types';
+import { useCompassStore } from '@/features/consciousness/stores/compass-store';
 
 // ── Public Interface ────────────────────────────────────────────
 
@@ -65,6 +66,7 @@ export function mountWorldBuilder(
   let worldState: ARIAWorldState | null = null;
   let rafId: number | null = null;
   let unsubscribe: (() => void) | null = null;
+  let compassUnsub: (() => void) | null = null;
   let destroyed = false;
 
   const logEntries: LogEntry[] = [];
@@ -573,6 +575,20 @@ export function mountWorldBuilder(
     return wrapper;
   }
 
+  // ── Compass Store Sync ────────────────────────────────────
+
+  function syncFromCompassStore(): void {
+    const { pillars, compass } = useCompassStore.getState();
+    const snapshot: Record<string, number> = {};
+    for (const [key, val] of Object.entries(pillars)) {
+      if (typeof val === 'object' && val !== null && 'current' in val) {
+        snapshot[key] = (val as { current: number }).current;
+      }
+    }
+    updatePillarBars(snapshot);
+    updateCompass(compass.direction, compass.magnitude, compass.angle);
+  }
+
   // ── Orchestrator Wiring ───────────────────────────────────
 
   function handleEvent(event: WorldEvent): void {
@@ -863,13 +879,13 @@ export function mountWorldBuilder(
       // 8. Update connection status
       setConnectionStatus(orchestrator.isConnected());
 
-      // 9. If world loaded, update pillar bars with defaults
-      if (worldState) {
-        updatePillarBars({ self: 0.5, temporal: 0.5, consequences: 0.5, agency: 0.5 });
-        updateCompass('unoriented', 0.5, 0);
-      }
+      // 9. Read initial pillar & compass state from shared store
+      syncFromCompassStore();
 
-      // 10. Start render loop
+      // 10. Subscribe to compass store for reactive updates
+      compassUnsub = useCompassStore.subscribe(syncFromCompassStore);
+
+      // 11. Start render loop
       renderLoop();
     },
 
@@ -886,6 +902,11 @@ export function mountWorldBuilder(
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;
+      }
+
+      if (compassUnsub) {
+        compassUnsub();
+        compassUnsub = null;
       }
 
       if (orchestrator) {
