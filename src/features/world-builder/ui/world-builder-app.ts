@@ -894,9 +894,18 @@ export function mountWorldBuilder(
       unsubscribe = orchestrator.on(handleEvent);
 
       // 8. Initialize orchestrator (loads/creates world, checks Ollama)
-      await orchestrator.init();
+      try {
+        await orchestrator.init();
+      } catch (err) {
+        // Ignore if destroyed during async init (React Strict Mode double-mount)
+        if (destroyed) return;
+        console.error('[WorldBuilder] init failed:', err);
+      }
 
-      // 9. Update connection status
+      // Bail if destroyed during async init
+      if (destroyed || !orchestrator) return;
+
+      // 9. Update connection status (even if init partially failed)
       setConnectionStatus(orchestrator.isConnected());
 
       // 10. Start render loop
