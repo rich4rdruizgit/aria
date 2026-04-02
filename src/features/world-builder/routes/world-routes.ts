@@ -277,6 +277,54 @@ export function createWorldRoutes(orchestrator: WorldOrchestrator): Hono {
     });
   });
 
+  // ── POST /world/llm — Proxy LLM requests (avoids CORS) ─────
+
+  worldRoutes.post('/world/llm/chat', async (c) => {
+    const LLM_BASE_URL = process.env.LLM_BASE_URL || 'http://localhost:1234/v1';
+
+    let body: Record<string, unknown>;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: 'Invalid JSON body', code: 400 }, 400);
+    }
+
+    try {
+      const response = await fetch(`${LLM_BASE_URL}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '(no body)');
+        return c.json({ error: `LLM error (${response.status}): ${errorText}` }, response.status as 400);
+      }
+
+      const data = await response.json();
+      return c.json(data);
+    } catch (err) {
+      return c.json({ error: `LLM unreachable: ${(err as Error).message}`, code: 502 }, 502);
+    }
+  });
+
+  // ── GET /world/llm/models — Check available models ─────────
+
+  worldRoutes.get('/world/llm/models', async (c) => {
+    const LLM_BASE_URL = process.env.LLM_BASE_URL || 'http://localhost:1234/v1';
+
+    try {
+      const response = await fetch(`${LLM_BASE_URL}/models`);
+      if (!response.ok) {
+        return c.json({ error: 'LLM not available' }, 502);
+      }
+      const data = await response.json();
+      return c.json(data);
+    } catch {
+      return c.json({ error: 'LLM unreachable' }, 502);
+    }
+  });
+
   return worldRoutes;
 }
 

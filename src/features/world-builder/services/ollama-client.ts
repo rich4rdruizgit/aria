@@ -82,8 +82,8 @@ interface OllamaChatResponse {
 
 // ── Configuration ─────────────────────────────────────────────
 
-/** API format: 'ollama' for Ollama native, 'openai' for OpenAI-compatible (LM Studio, vLLM, etc.) */
-export type ApiFormat = 'ollama' | 'openai';
+/** API format: 'ollama' for Ollama native, 'openai' for OpenAI-compatible, 'proxy' for backend proxy */
+export type ApiFormat = 'ollama' | 'openai' | 'proxy';
 
 export interface OllamaConfig {
   baseUrl: string;
@@ -99,9 +99,9 @@ export interface OllamaConfig {
 }
 
 const DEFAULT_CONFIG: OllamaConfig = {
-  baseUrl: 'http://localhost:1234',
+  baseUrl: '/api',
   model: 'qwen/qwen3.5-9b',
-  apiFormat: 'openai',
+  apiFormat: 'proxy',
   temperature: 0.8,
   maxTokens: 2048,
   timeoutMs: 60_000,
@@ -378,7 +378,7 @@ export class OllamaWorldClient {
       );
     }
 
-    const isOpenAI = this.config.apiFormat === 'openai';
+    const isOpenAI = this.config.apiFormat === 'openai' || this.config.apiFormat === 'proxy';
 
     const body = isOpenAI
       ? {
@@ -401,9 +401,11 @@ export class OllamaWorldClient {
           },
         };
 
-    const chatUrl = isOpenAI
-      ? `${this.config.baseUrl}/v1/chat/completions`
-      : `${this.config.baseUrl}/api/chat`;
+    const chatUrl = this.config.apiFormat === 'proxy'
+      ? `${this.config.baseUrl}/world/llm/chat`
+      : isOpenAI
+        ? `${this.config.baseUrl}/v1/chat/completions`
+        : `${this.config.baseUrl}/api/chat`;
 
     let lastError: unknown;
 
@@ -521,9 +523,11 @@ export class OllamaWorldClient {
   /** Check if the LLM server is reachable. */
   async ping(): Promise<boolean> {
     try {
-      const url = this.config.apiFormat === 'openai'
-        ? `${this.config.baseUrl}/v1/models`
-        : this.config.baseUrl;
+      const url = this.config.apiFormat === 'proxy'
+        ? `${this.config.baseUrl}/world/llm/models`
+        : this.config.apiFormat === 'openai'
+          ? `${this.config.baseUrl}/v1/models`
+          : this.config.baseUrl;
       const response = await fetch(url, {
         signal: AbortSignal.timeout(5_000),
       });
@@ -536,8 +540,11 @@ export class OllamaWorldClient {
   /** Check if the configured model is available. */
   async isModelAvailable(): Promise<boolean> {
     try {
-      if (this.config.apiFormat === 'openai') {
-        const response = await fetch(`${this.config.baseUrl}/v1/models`, {
+      if (this.config.apiFormat === 'openai' || this.config.apiFormat === 'proxy') {
+        const modelsUrl = this.config.apiFormat === 'proxy'
+          ? `${this.config.baseUrl}/world/llm/models`
+          : `${this.config.baseUrl}/v1/models`;
+        const response = await fetch(modelsUrl, {
           signal: AbortSignal.timeout(5_000),
         });
         if (!response.ok) return false;
