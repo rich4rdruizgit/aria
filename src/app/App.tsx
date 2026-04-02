@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { StoreProvider } from '@/app/providers/StoreProvider';
 import { ChatContainer } from '@/features/chat/components/ChatContainer';
 import { ArchitectureView } from '@/features/architecture/components/ArchitectureView';
@@ -8,8 +8,9 @@ import { useCompassStore } from '@/features/consciousness/stores/compass-store';
 import { DreamStream } from '@/features/subconscious/components/DreamStream';
 import { useChat } from '@/features/chat/hooks/useChat';
 import { StateTimeline } from '@/features/state-timeline/components/StateTimeline';
+import { mountWorldBuilder } from '@/features/world-builder/ui/world-builder-app';
 
-type Tab = 'interact' | 'architecture';
+type Tab = 'interact' | 'architecture' | 'world';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('interact');
@@ -32,7 +33,7 @@ export function App() {
           </div>
 
           <nav style={styles.nav}>
-            {(['interact', 'architecture'] as const).map((t) => (
+            {(['interact', 'architecture', 'world'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -43,7 +44,7 @@ export function App() {
                   color: tab === t ? 'var(--aria-purple-light)' : 'var(--aria-text-faint)',
                 }}
               >
-                {t === 'interact' ? '\u25C9 INTERACTUAR' : '\u25C8 ARQUITECTURA'}
+                {t === 'interact' ? '\u25C9 INTERACTUAR' : t === 'architecture' ? '\u25C8 ARQUITECTURA' : '\u25C7 MUNDO'}
               </button>
             ))}
           </nav>
@@ -51,7 +52,9 @@ export function App() {
 
         {/* Content */}
         <main style={styles.main}>
-          {tab === 'interact' ? <InteractView /> : <ArchitectureView />}
+          {tab === 'interact' && <InteractView />}
+          {tab === 'architecture' && <ArchitectureView />}
+          {tab === 'world' && <WorldBuilderView />}
         </main>
       </div>
     </StoreProvider>
@@ -133,6 +136,31 @@ function InteractView() {
         </div>
       </aside>
     </div>
+  );
+}
+
+function WorldBuilderView() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const appRef = useRef<ReturnType<typeof mountWorldBuilder> | null>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const app = mountWorldBuilder(containerRef.current);
+    appRef.current = app;
+    app.start().catch(console.error);
+
+    return () => {
+      app.destroy();
+      appRef.current = null;
+    };
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+    />
   );
 }
 
