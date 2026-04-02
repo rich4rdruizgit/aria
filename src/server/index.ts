@@ -16,6 +16,8 @@ import { chatRoutes } from '@/server/routes/chat-routes';
 import { signalRoutes } from '@/server/routes/signal-routes';
 import { resonanceRoutes } from '@/server/routes/resonance-routes';
 import { genealogyRoutes } from '@/server/routes/genealogy-routes';
+import { WorldOrchestrator } from '@/features/world-builder/services/world-orchestrator';
+import { createWorldRoutes } from '@/features/world-builder/routes/world-routes';
 
 const app = new Hono();
 
@@ -40,6 +42,9 @@ app.route('/api', signalRoutes);
 app.route('/api', resonanceRoutes);
 app.route('/api', genealogyRoutes);
 
+const worldOrchestrator = new WorldOrchestrator();
+app.route('/api', createWorldRoutes(worldOrchestrator));
+
 // ── Health check ─────────────────────────────────────────────────
 
 const startTime = Date.now();
@@ -59,6 +64,10 @@ const PORT = Number(process.env['PORT']) || 3001;
 // Run migrations and initialize DB before starting
 runMigrations();
 initDB();
+
+worldOrchestrator.init().catch((err) => {
+  console.error('[ARIA] WorldOrchestrator init failed:', err);
+});
 
 serve({ fetch: app.fetch, port: PORT }, () => {
   console.log(`[ARIA] Server running on http://localhost:${PORT}`);

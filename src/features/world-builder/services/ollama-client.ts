@@ -82,9 +82,13 @@ interface OllamaChatResponse {
 
 // ── Configuration ─────────────────────────────────────────────
 
+/** API format: 'ollama' for Ollama native, 'openai' for OpenAI-compatible (LM Studio, vLLM, etc.) */
+export type ApiFormat = 'ollama' | 'openai';
+
 export interface OllamaConfig {
   baseUrl: string;
   model: string;
+  apiFormat: ApiFormat;
   temperature: number;
   maxTokens: number;
   timeoutMs: number;
@@ -95,11 +99,12 @@ export interface OllamaConfig {
 }
 
 const DEFAULT_CONFIG: OllamaConfig = {
-  baseUrl: 'http://localhost:11434',
-  model: 'qwen3:8b',
+  baseUrl: 'http://localhost:1234',
+  model: 'qwen/qwen3.5-9b',
+  apiFormat: 'openai',
   temperature: 0.8,
-  maxTokens: 1024,
-  timeoutMs: 30_000,
+  maxTokens: 2048,
+  timeoutMs: 60_000,
   maxRetries: 2,
   retryDelayMs: 2_000,
   maxToolCallsPerMinute: 20,
@@ -233,7 +238,26 @@ function parseResponse(response: OllamaChatResponse): ARIACycleResponse {
     };
   }
 
-  const content = response.message.content || '';
+  let content = response.message.content || '';
+
+  // ── Case 1.5: Strip reasoning prefixes ─────────────────────
+  // Qwen 3.5 uses <think>...</think> tags or "Thinking Process:" text
+  let thinkingContent = '';
+
+  const thinkTagMatch = content.match(/<think>([\s\S]*?)<\/think>\s*/);
+  if (thinkTagMatch) {
+    thinkingContent = thinkTagMatch[1].trim();
+    content = content.slice(thinkTagMatch[0].length).trim();
+  }
+
+  // Also strip "Thinking Process:" style reasoning before JSON
+  if (!thinkTagMatch) {
+    const thinkTextMatch = content.match(/^((?:Thinking Process|Okay|Let me|I need|Analizando|Analyzing)[\s\S]*?)(\{[\s\S]*"tool_calls"[\s\S]*\})\s*$/);
+    if (thinkTextMatch) {
+      thinkingContent = thinkTextMatch[1].trim();
+      content = thinkTextMatch[2].trim();
+    }
+  }
 
   // ── Case 2: Content is a JSON object ───────────────────────
   const directParsed = safeParse(content);
@@ -241,7 +265,13 @@ function parseResponse(response: OllamaChatResponse): ARIACycleResponse {
     const result = tryExtractCycleResponse(
       directParsed as Record<string, unknown>,
     );
-    if (result) return result;
+    if (result) {
+      // If internal_thought is empty, use the <think> content
+      if (!result.internal_thought && thinkingContent) {
+        result.internal_thought = thinkingContent;
+      }
+      return result;
+    }
   }
 
   // ── Case 3: JSON inside a fenced code block ────────────────
@@ -252,13 +282,38 @@ function parseResponse(response: OllamaChatResponse): ARIACycleResponse {
       const result = tryExtractCycleResponse(
         blockParsed as Record<string, unknown>,
       );
-      if (result) return result;
+      if (result) {
+        if (!result.internal_thought && thinkingContent) {
+          result.internal_thought = thinkingContent;
+        }
+        return result;
+      }
+    }
+  }
+
+  // ── Case 3.5: JSON embedded in plain text (no code blocks) ─
+  // Some models output reasoning text THEN JSON without think tags
+  const embeddedJson = content.match(/(\{[\s\S]*"tool_calls"[\s\S]*\})\s*$/);
+  if (embeddedJson) {
+    const embeddedParsed = safeParse(embeddedJson[1]);
+    if (embeddedParsed && typeof embeddedParsed === 'object') {
+      const result = tryExtractCycleResponse(
+        embeddedParsed as Record<string, unknown>,
+      );
+      if (result) {
+        // Capture the text before the JSON as thinking content
+        const preText = content.slice(0, content.indexOf(embeddedJson[1])).trim();
+        if (!result.internal_thought && preText) {
+          result.internal_thought = preText;
+        }
+        return result;
+      }
     }
   }
 
   // ── Case 4: Fallback — ARIA just thinks, forced rest ──────
   return {
-    internal_thought: content || '(no pude decidir)',
+    internal_thought: thinkingContent || content || '(no pude decidir)',
     tool_calls: [{ name: 'rest', arguments: {} }],
     subconscious_signal: null,
   };
@@ -323,24 +378,39 @@ export class OllamaWorldClient {
       );
     }
 
-    const body = {
-      model: this.config.model,
-      messages,
-      tools: WORLD_BUILDER_TOOLS,
-      stream: false,
-      options: {
-        temperature: this.config.temperature,
-        num_predict: this.config.maxTokens,
-        top_p: 0.9,
-      },
-    };
+    const isOpenAI = this.config.apiFormat === 'openai';
+
+    const body = isOpenAI
+      ? {
+          model: this.config.model,
+          messages,
+          tools: WORLD_BUILDER_TOOLS,
+          temperature: this.config.temperature,
+          max_tokens: this.config.maxTokens,
+          top_p: 0.9,
+        }
+      : {
+          model: this.config.model,
+          messages,
+          tools: WORLD_BUILDER_TOOLS,
+          stream: false,
+          options: {
+            temperature: this.config.temperature,
+            num_predict: this.config.maxTokens,
+            top_p: 0.9,
+          },
+        };
+
+    const chatUrl = isOpenAI
+      ? `${this.config.baseUrl}/v1/chat/completions`
+      : `${this.config.baseUrl}/api/chat`;
 
     let lastError: unknown;
 
     for (let attempt = 0; attempt <= this.config.maxRetries; attempt++) {
       try {
         const response = await fetch(
-          `${this.config.baseUrl}/api/chat`,
+          chatUrl,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -366,12 +436,17 @@ export class OllamaWorldClient {
           );
         }
 
-        const data = await response.json() as OllamaChatResponse;
+        const rawData = await response.json();
+
+        // Normalize: OpenAI format uses choices[0].message, Ollama uses message directly
+        const data: OllamaChatResponse = isOpenAI
+          ? { message: rawData?.choices?.[0]?.message }
+          : rawData as OllamaChatResponse;
 
         if (!data?.message) {
           throw new OllamaError(
             'invalid_json',
-            'Ollama response missing "message" field.',
+            'LLM response missing "message" field.',
           );
         }
 
@@ -443,10 +518,13 @@ export class OllamaWorldClient {
     );
   }
 
-  /** Check if Ollama is reachable. */
+  /** Check if the LLM server is reachable. */
   async ping(): Promise<boolean> {
     try {
-      const response = await fetch(this.config.baseUrl, {
+      const url = this.config.apiFormat === 'openai'
+        ? `${this.config.baseUrl}/v1/models`
+        : this.config.baseUrl;
+      const response = await fetch(url, {
         signal: AbortSignal.timeout(5_000),
       });
       return response.ok;
@@ -458,18 +536,27 @@ export class OllamaWorldClient {
   /** Check if the configured model is available. */
   async isModelAvailable(): Promise<boolean> {
     try {
+      if (this.config.apiFormat === 'openai') {
+        const response = await fetch(`${this.config.baseUrl}/v1/models`, {
+          signal: AbortSignal.timeout(5_000),
+        });
+        if (!response.ok) return false;
+        const data = (await response.json()) as {
+          data?: Array<{ id: string }>;
+        };
+        if (!data.data) return false;
+        return data.data.some((m) => m.id === this.config.model);
+      }
+
+      // Ollama format
       const response = await fetch(`${this.config.baseUrl}/api/tags`, {
         signal: AbortSignal.timeout(5_000),
       });
       if (!response.ok) return false;
-
       const data = (await response.json()) as {
         models?: Array<{ name: string }>;
       };
-
       if (!data.models) return false;
-
-      // Ollama lists models as "name:tag" — match on prefix
       const modelBase = this.config.model.split(':')[0];
       return data.models.some(
         (m) =>
