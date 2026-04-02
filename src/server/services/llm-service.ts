@@ -133,12 +133,14 @@ function createOpenAIAdapter(): ProviderAdapter {
         choices: Array<{ message: { content: string } }>;
       };
 
-      const content = data.choices?.[0]?.message?.content;
-      if (!content) {
+      const rawContent = data.choices?.[0]?.message?.content;
+      if (!rawContent) {
         throw new Error('[ARIA] OpenAI response contained no content.');
       }
 
-      return content;
+      // Strip <think>...</think> reasoning tags (Qwen 3.5, DeepSeek, etc.)
+      const content = rawContent.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
+      return content || rawContent;
     },
   };
 }
