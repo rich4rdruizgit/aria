@@ -254,8 +254,10 @@ export class WorldOrchestrator {
 
     // Reset internal state for new generation
     this.worldState = newWorld;
-    // Pillars & compass are managed by the shared compass store — reset via store
-    useCompassStore.getState().reset();
+    // Only reset pillars on generational death (inheritedWorld means ARIA died)
+    if (inheritedWorld) {
+      useCompassStore.getState().reset();
+    }
     this.cycleContext = {
       current_cycle: 0,
       structures_built_this_cycle: 0,
