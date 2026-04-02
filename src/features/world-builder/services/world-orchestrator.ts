@@ -131,8 +131,8 @@ export class WorldOrchestrator {
 
   constructor(config: WorldOrchestratorConfig = {}) {
     this.config = {
-      ollamaBaseUrl: config.ollamaBaseUrl ?? 'http://localhost:11434',
-      ollamaModel: config.ollamaModel ?? 'qwen3:8b',
+      ollamaBaseUrl: config.ollamaBaseUrl ?? '/api',
+      ollamaModel: config.ollamaModel ?? 'qwen/qwen3.5-9b',
       heartbeatIntervalMs: config.heartbeatIntervalMs ?? 45_000,
       autoStart: config.autoStart ?? false,
     };
