@@ -369,6 +369,10 @@ export class WorldOrchestrator {
     return this.ollamaConnected;
   }
 
+  isInitialized(): boolean {
+    return this.initialized;
+  }
+
   // ── Core Cycle Logic ───────────────────────────────────────────
 
   /**

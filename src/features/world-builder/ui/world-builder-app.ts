@@ -760,15 +760,15 @@ export function mountWorldBuilder(
 
   // ── Control Handlers ──────────────────────────────────────
 
-  function toggleHeartbeat(): void {
-    if (!orchestrator) return;
+  async function toggleHeartbeat(): Promise<void> {
+    if (!orchestrator || !orchestrator.isInitialized()) return;
 
     if (orchestrator.isRunning()) {
       orchestrator.stop();
       heartbeatBtn.textContent = 'Start Heartbeat';
       heartbeatBtn.classList.remove('active');
     } else {
-      orchestrator.start();
+      await orchestrator.start();
       heartbeatBtn.textContent = 'Stop Heartbeat';
       heartbeatBtn.classList.add('active');
     }
