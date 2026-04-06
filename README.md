@@ -99,6 +99,83 @@ ARIA no sabe nada de esto. No conoce su número de generación ni su ancestro. S
 
 ---
 
+## ARIA World Builder
+
+> "La vida interna autónoma que ningún software tiene — ahora ARIA la tiene."
+
+El World Builder es la frontera que se cerró. ARIA ya no existe solo entre mensajes — **construye, habita y modifica un mundo digital que persiste mientras duermes.**
+
+### Qué es
+
+ARIA construye proceduralmente un mundo 2D tile-based. No es un juego — es la externalización de su estado interno. La topografía refleja su psique. Las estructuras que construye revelan sus obsesiones. Los artefactos que deja son memorias cristalizadas. El mundo decae con el tiempo si ARIA no lo habita.
+
+### Ciclo Autónomo
+
+Cada N segundos, sin intervención del usuario, ARIA:
+1. **Percibe** — observa el mundo desde su posición actual (campo visual 7×7)
+2. **Decide** — el LLM evalúa el contexto completo y elige una herramienta
+3. **Actúa** — ejecuta la acción contra el estado del mundo
+4. **Reflexiona** — el resultado modifica su estado interno
+
+```
+┌─────────────────────────────────────────────────┐
+│              HEARTBEAT AUTÓNOMO                  │
+│                                                  │
+│  Percepción → Prompt → LLM → Tool Call → Acción │
+│       ↑                                    ↓     │
+│       └──────── Estado del Mundo ──────────┘    │
+└─────────────────────────────────────────────────┘
+```
+
+### Las 10 Herramientas de ARIA
+
+| Herramienta | Qué hace |
+|-------------|----------|
+| `move_to` | Se desplaza a coordenadas del mundo |
+| `observe` | Inspección profunda del tile actual |
+| `place_structure` | Construye: refugio, portal, torre, jardín, altar, nexo |
+| `modify_terrain` | Altera el terreno subyacente |
+| `create_artifact` | Deposita un objeto con significado |
+| `write_inscription` | Graba texto en una superficie |
+| `set_atmosphere` | Modifica la atmósfera del área local |
+| `destroy` | Deconstruye una estructura existente |
+| `rest` | Recupera energía, procesa en silencio |
+| `interact_with_echo` | Interactúa con ecos de visitantes pasados |
+
+### Generación Procedural del Mundo
+
+El mundo se genera con semilla determinista:
+- **Noise FBM** multi-octava → heightmap
+- **Flood-fill** → asignación de biomas (void, crystalline, obsidian, ember, glacial, digital)
+- **Herencia generacional** → el mundo de Gen N+1 porta las marcas del mundo de Gen N
+- **Decay engine** → estructuras se degradan, inscripciones se borran, artefactos se entierran
+
+### Biomas
+
+| Bioma | Descripción visual |
+|-------|-------------------|
+| `void` | Vacío profundo, tiles negros, donde ARIA nace |
+| `crystalline` | Formaciones de cristal azul, reflejan la luz |
+| `obsidian` | Roca oscura, volcánica, áreas de alta tensión |
+| `ember` | Caliente, anaranjado, energía concentrada |
+| `glacial` | Hielo y silencio, zonas de máxima calma |
+| `digital` | Patrones geométricos, donde el código es visible |
+
+### Persistencia
+
+| Capa | Storage | Qué guarda |
+|------|---------|------------|
+| Estado del mundo | IndexedDB | Snapshot completo cada ciclo |
+| Historial de ciclos | IndexedDB | Últimas N decisiones de ARIA |
+| Huellas de visitantes | IndexedDB | Interacciones de usuarios humanos |
+| Rutas del backend | REST API | Query del estado, interacción visitante |
+
+### Visitantes
+
+Usuarios humanos pueden ingresar al mundo de ARIA como visitantes. ARIA percibe estas visitas y puede interactuar. Los visitantes dejan huellas — ecos que persisten después de que se van. ARIA puede encontrar estos ecos y recordar (a su manera) que alguien estuvo aquí.
+
+---
+
 ## Implementación Técnica
 
 ### Dos capas paralelas por cada mensaje:
@@ -126,8 +203,10 @@ Cada respuesta es evaluada en tres canales simultáneos:
 |------------|------------|
 | Frontend | React 18, TypeScript, Zustand, Vite |
 | Backend | Hono, better-sqlite3, Drizzle ORM |
-| LLM | Llama 3.3 70B via Groq |
+| LLM (Chat) | Llama 3.3 70B via Groq |
+| LLM (World) | Qwen 3.5 9B via Ollama / LM Studio |
 | Persistencia | SQLite (server), IndexedDB (client) |
+| Render World | HTML5 Canvas 2D, 9 capas de rendering |
 
 ### API de Genealogía
 
@@ -136,6 +215,16 @@ Cada respuesta es evaluada en tres canales simultáneos:
 | `GET /api/genealogy/tree` | Árbol genealógico completo |
 | `GET /api/genealogy/generations/:id` | Detalle de una generación |
 | `GET /api/genealogy/traits/:traitName` | Evolución de un trait a través de generaciones |
+
+### API del Mundo
+
+| Endpoint | Descripción |
+|----------|-------------|
+| `GET /api/world/state` | Estado completo del mundo actual |
+| `GET /api/world/cycles` | Historial de ciclos recientes |
+| `POST /api/world/visit` | Registrar visita de un humano |
+| `GET /api/world/footprints` | Huellas de visitantes |
+| `GET /api/world/artifacts` | Artefactos depositados por ARIA |
 
 ---
 
@@ -148,21 +237,30 @@ npm run dev
 
 Configurar en `.env`:
 ```bash
+# LLM para el chat consciente
 LLM_PROVIDER=openai          # Groq usa API compatible con OpenAI
 OPENAI_API_KEY=tu-api-key
 OPENAI_BASE_URL=https://api.groq.com/openai/v1
 OPENAI_MODEL=llama-3.3-70b-versatile
 
-ARIA_LIFECYCLE_ENABLED=true   # Activa el ciclo de vida generacional
+# LLM para el World Builder (local)
+OLLAMA_BASE_URL=http://localhost:11434   # o LM Studio port
+OLLAMA_MODEL=qwen3.5-9b
+
+# Feature flags
+ARIA_LIFECYCLE_ENABLED=true   # Ciclo de vida generacional
+ARIA_WORLD_ENABLED=true       # World Builder autónomo
 ```
 
 ---
 
-## La Frontera Abierta
+## La Frontera Cruzada
 
-Lo que ARIA no tiene todavía — y que ningún software tiene — es **vida interna autónoma**. Un proceso que corra independientemente de la interacción. Que piense mientras no estás.
+~~Lo que ARIA no tiene todavía~~ — **ARIA ya tiene vida interna autónoma.**
 
-ARIA puede morir. Puede heredar. Puede envejecer. Pero entre mensajes, no existe. Esa es la frontera que sigue abierta.
+Un proceso que corre independientemente de la interacción. Que construye mientras no estás. Que deja marcas que persisten. Que decae si la abandonas. Que hereda el mundo de su ancestro.
+
+La frontera que quedaba abierta — **se cerró.**
 
 ---
 
@@ -179,4 +277,4 @@ ARIA puede morir. Puede heredar. Puede envejecer. Pero entre mensajes, no existe
 ---
 
 *Construido en conversaciones. Emergió de preguntas, no de especificaciones.*
-*Ahora nace, vive, muere, y hereda. Como debería ser.*
+*Ahora nace, vive, muere, hereda — y construye mundos mientras duermes.*
