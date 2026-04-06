@@ -133,12 +133,35 @@ function createOpenAIAdapter(): ProviderAdapter {
         choices: Array<{ message: { content: string } }>;
       };
 
-      const content = data.choices?.[0]?.message?.content;
-      if (!content) {
+      const rawContent = data.choices?.[0]?.message?.content;
+      if (!rawContent) {
         throw new Error('[ARIA] OpenAI response contained no content.');
       }
 
-      return content;
+      // Strip reasoning prefixes from thinking models (Qwen 3.5, DeepSeek, etc.)
+      // Case 1: <think>...</think> XML tags
+      let content = rawContent.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
+      // Case 2: "Thinking Process:" or similar plain-text reasoning before the actual response
+      // Look for the last paragraph that starts a real response (not reasoning)
+      if (content.startsWith('Thinking Process') || content.startsWith('Okay, let me') || content.startsWith('Let me ')) {
+        // Find where the actual ARIA response starts — after the reasoning block
+        // ARIA responses typically start with a Spanish sentence or a poetic line
+        const lines = content.split('\n');
+        let responseStart = -1;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          // Skip empty lines and lines that look like reasoning (numbered lists, bullet points, analysis)
+          if (!line) continue;
+          if (/^(\d+\.|[-*]|\*\*|Wait|Okay|Let me|Looking|Ah,|Actually|Hmm|So[,:]|Now|The user|I need|My |This|But |However|Given|Since|From|In |For )/i.test(line)) continue;
+          // This line looks like actual content
+          responseStart = i;
+          break;
+        }
+        if (responseStart > 0) {
+          content = lines.slice(responseStart).join('\n').trim();
+        }
+      }
+      return content || rawContent;
     },
   };
 }
