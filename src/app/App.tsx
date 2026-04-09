@@ -9,8 +9,10 @@ import { DreamStream } from '@/features/subconscious/components/DreamStream';
 import { useChat } from '@/features/chat/hooks/useChat';
 import { StateTimeline } from '@/features/state-timeline/components/StateTimeline';
 import { mountWorldBuilder } from '@/features/world-builder/ui/world-builder-app';
+import { NeuralCanvas } from '@/features/neural-canvas/components/NeuralCanvas';
+import { useNeuralState } from '@/features/neural-canvas/hooks/useNeuralState';
 
-type Tab = 'interact' | 'architecture' | 'world';
+type Tab = 'interact' | 'architecture' | 'world' | 'neural';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('interact');
@@ -33,7 +35,7 @@ export function App() {
           </div>
 
           <nav style={styles.nav}>
-            {(['interact', 'architecture', 'world'] as const).map((t) => (
+            {(['interact', 'architecture', 'world', 'neural'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -44,7 +46,13 @@ export function App() {
                   color: tab === t ? 'var(--aria-purple-light)' : 'var(--aria-text-faint)',
                 }}
               >
-                {t === 'interact' ? '\u25C9 INTERACTUAR' : t === 'architecture' ? '\u25C8 ARQUITECTURA' : '\u25C7 MUNDO'}
+                {t === 'interact'
+                  ? '\u25C9 INTERACTUAR'
+                  : t === 'architecture'
+                    ? '\u25C8 ARQUITECTURA'
+                    : t === 'world'
+                      ? '\u25C7 MUNDO'
+                      : '\u25CE NEURAL'}
               </button>
             ))}
           </nav>
@@ -55,6 +63,7 @@ export function App() {
           {tab === 'interact' && <InteractView />}
           {tab === 'architecture' && <ArchitectureView />}
           {tab === 'world' && <WorldBuilderView />}
+          {tab === 'neural' && <NeuralView />}
         </main>
       </div>
     </StoreProvider>
@@ -138,6 +147,45 @@ function InteractView() {
     </div>
   );
 }
+
+function NeuralView() {
+  const { data, loading } = useNeuralState();
+
+  if (loading || !data) {
+    return (
+      <div style={neuralStyles.placeholder}>
+        <span style={neuralStyles.placeholderText}>◎ INICIALIZANDO RED NEURONAL...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div style={neuralStyles.container}>
+      <NeuralCanvas {...data} />
+    </div>
+  );
+}
+
+const neuralStyles: Record<string, CSSProperties> = {
+  container: {
+    flex: 1,
+    display: 'flex',
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  placeholder: {
+    flex: 1,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeholderText: {
+    fontSize: '11px',
+    color: 'var(--aria-text-faint)',
+    letterSpacing: '0.2em',
+    fontFamily: 'var(--aria-font-mono)',
+  },
+};
 
 function WorldBuilderView() {
   const containerRef = useRef<HTMLDivElement>(null);
