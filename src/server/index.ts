@@ -18,6 +18,7 @@ import { resonanceRoutes } from '@/server/routes/resonance-routes';
 import { genealogyRoutes } from '@/server/routes/genealogy-routes';
 import { WorldOrchestrator } from '@/features/world-builder/services/world-orchestrator';
 import { createWorldRoutes } from '@/features/world-builder/routes/world-routes';
+import { createNeuralRoutes } from '@/server/routes/neural-routes';
 
 const app = new Hono();
 
@@ -44,6 +45,7 @@ app.route('/api', genealogyRoutes);
 
 const worldOrchestrator = new WorldOrchestrator();
 app.route('/api', createWorldRoutes(worldOrchestrator));
+app.route('/api', createNeuralRoutes(worldOrchestrator));
 
 // ── Health check ─────────────────────────────────────────────────
 

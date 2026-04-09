@@ -115,3 +115,15 @@ export interface HealthResponse {
   uptime_ms: number;
   version: string;
 }
+
+// ── Neural State ──────────────────────────────────────────────────
+
+export interface NeuralStateResponse {
+  consciousnessScore: number;
+  sedimentLayers: import('@/features/sediment/types/sediment.types').SedimentLayer;
+  compassValue: number;
+  generation: number;
+  worldActivity: number;
+  isProcessing: boolean;
+  biologicalAge: number;
+}
