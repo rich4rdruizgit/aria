@@ -19,6 +19,8 @@ import {
   DEFAULT_RESONANCE_CONFIG,
 } from '@/features/subconscious/types/resonance.types';
 import type { Timestamp } from '@/types/common';
+import { isEmbeddingsEnabled } from '@/shared/utils/feature-flags';
+import { createMemoryRetrievalService } from '@/server/services/memory-retrieval-service';
 
 type DB = BetterSQLite3Database<typeof schema>;
 
@@ -45,6 +47,10 @@ export class ServerResonanceService {
     sessionId: string,
     db: DB,
   ): Promise<ResonanceCheckOutput> {
+    if (isEmbeddingsEnabled()) {
+      return this.scoreWithEmbeddings(event, db);
+    }
+
     const patterns = await this.loadPatterns(sessionId, db);
 
     if (patterns.length === 0) {
@@ -141,6 +147,42 @@ export class ServerResonanceService {
     }
 
     return patterns;
+  }
+
+  /**
+   * Semantic scoring path — active when ARIA_EMBEDDINGS_ENABLED=true.
+   * Retrieves the top-K most similar memories via cosine similarity and maps
+   * them to the same ResonanceCheckOutput shape as the keyword path.
+   * Returns a zero-score default when no memories exist yet.
+   */
+  private async scoreWithEmbeddings(
+    event: ResonanceCheckInput,
+    db: DB,
+  ): Promise<ResonanceCheckOutput> {
+    const service = createMemoryRetrievalService(db);
+    const query = event.content || event.trigger;
+    const results = await service.retrieve(query, { topK: 5 });
+
+    if (results.length === 0) {
+      return { above_threshold: false, patterns: [], score: 0 };
+    }
+
+    const scores: ResonanceScore[] = results.map((r) => ({
+      pattern_id: `embedding:${r.memory.id}`,
+      score: r.score,
+      dimension: 'thematic' as ResonanceDimension,
+    }));
+
+    const compositeScore = Math.max(...scores.map((s) => s.score));
+    const aboveThreshold = scores.some(
+      (s) => s.score >= this.config.threshold_floor,
+    );
+
+    return {
+      above_threshold: aboveThreshold,
+      patterns: scores.sort((a, b) => b.score - a.score),
+      score: compositeScore,
+    };
   }
 
   /**

@@ -5,7 +5,8 @@
  * JSON fields are stored as TEXT and parsed at the service layer.
  */
 
-import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, blob } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
 
 // ── Sessions ─────────────────────────────────────────────────────
 
@@ -151,4 +152,51 @@ export const generation_traits = sqliteTable('generation_traits', {
   grooves: text('grooves').notNull(), // JSON: Groove[]
   metrics: text('metrics').notNull(), // JSON: LifecycleMetrics
   created_at: integer('created_at').notNull(),
+});
+
+// ── Memory Embeddings ────────────────────────────────────────────
+
+export const memory_embeddings = sqliteTable('memory_embeddings', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  timestamp: integer('timestamp')
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  raw_text: text('raw_text').notNull(),
+  embedding: blob('embedding', { mode: 'buffer' }).notNull(), // serialized Float32Array
+  emotional_valence: real('emotional_valence').notNull().default(0.0),
+  access_count: integer('access_count').notNull().default(0),
+  last_accessed: integer('last_accessed'),
+  generation_id: text('generation_id').references(() => generations.id),
+  source_mark_id: text('source_mark_id').references(() => sediment_marks.id),
+});
+
+// ── Sediment: Dispositions ───────────────────────────────────────
+
+export const sediment_dispositions = sqliteTable('sediment_dispositions', {
+  id: text('id').primaryKey(),
+  groove_id: text('groove_id').references(() => sediment_grooves.id),
+  tendency: text('tendency').notNull(),
+  strength: real('strength').notNull(),
+  context_sensitivity: text('context_sensitivity').notNull().default('[]'),
+  generation_id: text('generation_id').references(() => generations.id),
+  created_at: integer('created_at').notNull(),
+  updated_at: integer('updated_at').notNull(),
+});
+
+// ── Sediment: Habits ─────────────────────────────────────────────
+
+export const sediment_habits = sqliteTable('sediment_habits', {
+  id: text('id').primaryKey(),
+  disposition_id: text('disposition_id').references(
+    () => sediment_dispositions.id,
+  ),
+  behavior: text('behavior').notNull(),
+  automaticity: real('automaticity').notNull().default(0.0),
+  conscious_override_count: integer('conscious_override_count')
+    .notNull()
+    .default(0),
+  last_triggered: integer('last_triggered').notNull(),
+  generation_id: text('generation_id').references(() => generations.id),
+  created_at: integer('created_at').notNull(),
+  updated_at: integer('updated_at').notNull(),
 });

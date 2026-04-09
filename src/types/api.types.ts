@@ -9,7 +9,7 @@ import type { Signal, SignalQueue } from '@/features/consciousness/types/signal.
 import type { ActionTaken } from '@/features/consciousness/types/interpretation.types';
 import type { CompassState, PillarState } from '@/features/consciousness/types/compass.types';
 import type { DecisionPoint, DecisionOutcome } from '@/features/consciousness/types/decision.types';
-import type { SedimentLayer } from '@/features/sediment/types/sediment.types';
+import type { Disposition, Habit, SedimentLayer } from '@/features/sediment/types/sediment.types';
 import type { EnvironmentState, SessionState } from '@/features/environment/types/environment.types';
 import type { JudgmentCycle } from '@/features/environment/types/judgment.types';
 import type { DeathEvent } from '@/features/lifecycle/types/lifecycle.types';
@@ -48,6 +48,9 @@ export interface SessionConnectResponse {
   pillars: PillarState;
   environment: EnvironmentState;
   sediment_summary: { depth: number; groove_count: number; habit_count: number };
+  /** Populated when ARIA_EMBEDDINGS_ENABLED=true — full disposition & habit lists for store hydration */
+  dispositions?: Disposition[];
+  habits?: Habit[];
 }
 
 export interface SessionDisconnectRequest {

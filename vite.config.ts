@@ -17,4 +17,7 @@ export default defineConfig({
       },
     },
   },
+  ssr: {
+    external: ['@xenova/transformers', 'onnxruntime-node', 'onnxruntime-web'],
+  },
 })

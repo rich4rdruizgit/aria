@@ -9,6 +9,7 @@ import type { Signal } from '@/features/consciousness/types/signal.types';
 import { useCompassStore } from '@/features/consciousness/stores/compass-store';
 import { useSignalStore } from '@/features/consciousness/stores/signal-store';
 import { useEnvironmentStore } from '@/features/environment/stores/environment-store';
+import { useSedimentStore } from '@/features/sediment/stores/sediment-store';
 import type { CycleEntry } from '@/features/state-timeline/types/timeline.types';
 
 export interface ChatMessage {
@@ -82,6 +83,11 @@ export function useChat(): UseChatReturn {
 
           if (res.pillars) {
             useCompassStore.getState().restorePillars(res.pillars);
+          }
+
+          // Hydrate sediment store with dispositions/habits from server (embeddings pipeline)
+          if (res.dispositions && res.habits && (res.dispositions.length > 0 || res.habits.length > 0)) {
+            useSedimentStore.getState().hydrateFromServer(res.dispositions, res.habits);
           }
 
           eventBus.emit('session:connect', { session_id: res.session.id, timestamp: createTimestamp() }, 'chat');

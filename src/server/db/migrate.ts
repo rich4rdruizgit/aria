@@ -143,6 +143,62 @@ const CREATE_TABLES_SQL = `
 
   -- Lifecycle indexes
   CREATE INDEX IF NOT EXISTS idx_generation_traits_gen ON generation_traits(generation_id);
+
+  CREATE TABLE IF NOT EXISTS memory_embeddings (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp       INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+    raw_text        TEXT NOT NULL,
+    embedding       BLOB NOT NULL,
+    emotional_valence REAL NOT NULL DEFAULT 0.0,
+    access_count    INTEGER NOT NULL DEFAULT 0,
+    last_accessed   INTEGER,
+    generation_id   TEXT REFERENCES generations(id),
+    source_mark_id  TEXT REFERENCES sediment_marks(id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_memory_embeddings_timestamp
+    ON memory_embeddings(timestamp DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_memory_embeddings_generation
+    ON memory_embeddings(generation_id);
+
+  CREATE INDEX IF NOT EXISTS idx_memory_embeddings_access
+    ON memory_embeddings(access_count DESC);
+
+  CREATE TABLE IF NOT EXISTS sediment_dispositions (
+    id                   TEXT PRIMARY KEY,
+    groove_id            TEXT REFERENCES sediment_grooves(id),
+    tendency             TEXT NOT NULL,
+    strength             REAL NOT NULL,
+    context_sensitivity  TEXT NOT NULL DEFAULT '[]',
+    generation_id        TEXT REFERENCES generations(id),
+    created_at           INTEGER NOT NULL,
+    updated_at           INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_sediment_dispositions_groove
+    ON sediment_dispositions(groove_id);
+
+  CREATE INDEX IF NOT EXISTS idx_sediment_dispositions_generation
+    ON sediment_dispositions(generation_id);
+
+  CREATE TABLE IF NOT EXISTS sediment_habits (
+    id                      TEXT PRIMARY KEY,
+    disposition_id          TEXT REFERENCES sediment_dispositions(id),
+    behavior                TEXT NOT NULL,
+    automaticity            REAL NOT NULL DEFAULT 0.0,
+    conscious_override_count INTEGER NOT NULL DEFAULT 0,
+    last_triggered          INTEGER NOT NULL,
+    generation_id           TEXT REFERENCES generations(id),
+    created_at              INTEGER NOT NULL,
+    updated_at              INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_sediment_habits_disposition
+    ON sediment_habits(disposition_id);
+
+  CREATE INDEX IF NOT EXISTS idx_sediment_habits_generation
+    ON sediment_habits(generation_id);
 `;
 
 /**

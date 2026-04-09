@@ -7,12 +7,13 @@
  */
 
 import { Hono } from 'hono';
-import type { SessionId, Timestamp } from '@/types/common';
+import type { SessionId, DispositionId, GrooveId, HabitId, Timestamp } from '@/types/common';
 import type {
   SessionConnectRequest,
   SessionConnectResponse,
   SessionDisconnectRequest,
 } from '@/types/api.types';
+import type { Disposition, Habit } from '@/features/sediment/types/sediment.types';
 import type { EnvironmentState } from '@/features/environment/types/environment.types';
 import { requireSession } from '@/server/middleware/session';
 import {
@@ -21,6 +22,8 @@ import {
   getSessionState,
   disconnectSession,
 } from '@/server/services/session-service';
+import { getDB, schema } from '@/server/db';
+import { isEmbeddingsEnabled } from '@/shared/utils/feature-flags';
 
 const sessionRoutes = new Hono();
 
@@ -57,6 +60,29 @@ sessionRoutes.post('/session/connect', async (c) => {
     environment: defaultEnvironment,
     sediment_summary: result.sediment_summary,
   };
+
+  if (isEmbeddingsEnabled()) {
+    const db = getDB();
+
+    const dbDispositions = db.select().from(schema.sediment_dispositions).all();
+    response.dispositions = dbDispositions.map((d): Disposition => ({
+      id: d.id as DispositionId,
+      groove_id: d.groove_id as GrooveId,
+      tendency: d.tendency as Disposition['tendency'],
+      strength: d.strength,
+      context_sensitivity: JSON.parse(d.context_sensitivity) as string[],
+    }));
+
+    const dbHabits = db.select().from(schema.sediment_habits).all();
+    response.habits = dbHabits.map((h): Habit => ({
+      id: h.id as HabitId,
+      disposition_id: h.disposition_id as DispositionId,
+      behavior: h.behavior,
+      automaticity: h.automaticity,
+      conscious_override_count: h.conscious_override_count,
+      last_triggered: h.last_triggered as Timestamp,
+    }));
+  }
 
   return c.json(response);
 });
