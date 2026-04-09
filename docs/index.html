@@ -1232,71 +1232,71 @@
   <p class="section-tag">05 — v4 Transformations</p>
   <h2 class="section-title">ARIA <span>v4 Transformations</span></h2>
   <p class="section-lead">
-    Six sub-symbolic layers that extend ARIA's core architecture. All gated by feature flags and disabled by default — enable incrementally. Each transformation feeds into the others.
+    Seis capas sub-simbólicas que extienden la arquitectura central de ARIA. Todas controladas por feature flags y deshabilitadas por defecto — se activan de forma incremental. Cada transformación alimenta a las demás.
   </p>
 
   <div class="transform-grid">
     <div class="transform-card" style="--tx-color:#8b5cf6;">
       <p class="transform-id">T2 — Memory Embeddings</p>
-      <p class="transform-name">Semantic Memory</p>
-      <p class="transform-desc">ARIA stores and retrieves memories by meaning, not keyword. Similar past experiences surface during processing even without exact lexical match.</p>
+      <p class="transform-name">Memoria Semántica</p>
+      <p class="transform-desc">ARIA almacena y recupera recuerdos por significado, no por palabra clave. Experiencias pasadas similares emergen durante el procesamiento incluso sin coincidencia léxica exacta.</p>
       <p class="transform-detail">
         Model: all-MiniLM-L6-v2<br/>
         Primary: Ollama · Fallback: @xenova/transformers<br/>
         Dual-write pattern · async EmbeddingQueue<br/>
-        Retrieval: cosine similarity + temporal decay
+        Recuperación: cosine similarity + decaimiento temporal
       </p>
     </div>
     <div class="transform-card" style="--tx-color:#6366f1;">
       <p class="transform-id">T1 — Implicit Compass Bias</p>
-      <p class="transform-name">Preference Emergence</p>
-      <p class="transform-desc">ARIA develops preferences from interaction outcomes. What gets rewarded shapes future orientation. Never exposes raw scores — surfaces as poetic prose.</p>
+      <p class="transform-name">Emergencia de Preferencias</p>
+      <p class="transform-desc">ARIA desarrolla preferencias a partir de los resultados de las interacciones. Lo que se refuerza moldea la orientación futura. Nunca expone puntuaciones crudas — aflora como prosa poética.</p>
       <p class="transform-detail">
         Service: CompassBiasService<br/>
-        Half-life: 14 days<br/>
-        Formatting: poetic, never numeric
+        Vida media: 14 días<br/>
+        Formato: poético, nunca numérico
       </p>
     </div>
     <div class="transform-card" style="--tx-color:#14b8a6;">
       <p class="transform-id">T3 — World Consequences</p>
-      <p class="transform-name">Environmental Imprinting</p>
-      <p class="transform-desc">ARIA's position and actions in the World Builder feed back into its memory. Spending time in a biome leaves an imprint that shapes future behavior.</p>
+      <p class="transform-name">Impronta Ambiental</p>
+      <p class="transform-desc">La posición y las acciones de ARIA en el World Builder retroalimentan su memoria. Pasar tiempo en un bioma deja una impronta que moldea el comportamiento futuro.</p>
       <p class="transform-detail">
         Service: EnvironmentalImprintService<br/>
-        Vectors: L2-normalized exposure<br/>
-        Update interval: every 10 world cycles
+        Vectores: exposición normalizada L2<br/>
+        Intervalo de actualización: cada 10 ciclos del mundo
       </p>
     </div>
     <div class="transform-card" style="--tx-color:#f59e0b;">
       <p class="transform-id">T5 — Decision Engine</p>
-      <p class="transform-name">Sub-symbolic Action Selection</p>
-      <p class="transform-desc">ARIA's world actions are selected through a utility scoring system rather than purely through LLM sampling. Bias, energy, novelty, and environment all compete.</p>
+      <p class="transform-name">Selección de Acciones Sub-simbólica</p>
+      <p class="transform-desc">Las acciones de ARIA en el mundo se seleccionan mediante un sistema de puntuación de utilidad en lugar de depender puramente del muestreo del LLM. Bias, energía, novedad y entorno compiten.</p>
       <p class="transform-detail">
-        Utility: bias(0.35) + energy(0.20)<br/>
+        Utilidad: bias(0.35) + energy(0.20)<br/>
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + novelty(0.25) + env(0.20)<br/>
-        Selection: softmax at temperature 0.7
+        Selección: softmax a temperatura 0.7
       </p>
     </div>
     <div class="transform-card" style="--tx-color:#ef4444;">
       <p class="transform-id">T6 — Entropy Vitality</p>
-      <p class="transform-name">Shannon Entropy Death Detection</p>
-      <p class="transform-desc">ARIA's vitality is computed from the Shannon entropy of its response distribution. Low entropy means repetition — stagnation. When vitality collapses, ARIA dies.</p>
+      <p class="transform-name">Detección de Muerte por Shannon Entropy</p>
+      <p class="transform-desc">La vitalidad de ARIA se calcula a partir de la Shannon entropy de su distribución de respuestas. Entropía baja significa repetición — estancamiento. Cuando la vitalidad colapsa, ARIA muere.</p>
       <p class="transform-detail">
-        Vitality scale: 0 → 1<br/>
-        Death threshold: vitality &lt; 0.15 for 20 cycles<br/>
-        Cause: entropy_collapse<br/>
-        Tracked in: vitality_history table
+        Escala de vitalidad: 0 → 1<br/>
+        Umbral de muerte: vitality &lt; 0.15 por 20 ciclos<br/>
+        Causa: entropy_collapse<br/>
+        Registrado en: tabla vitality_history
       </p>
     </div>
     <div class="transform-card" style="--tx-color:#a855f7;">
       <p class="transform-id">T4 — Generational Inheritance</p>
-      <p class="transform-name">Vector Mutation on Death</p>
-      <p class="transform-desc">On death, dispositions are mutated using Box-Muller gaussian sampling. Older dispositions (more entrenched) mutate more than recent ones. Episodic memory is deleted; semantic patterns persist.</p>
+      <p class="transform-name">Mutación Vectorial en la Muerte</p>
+      <p class="transform-desc">Al morir, las disposiciones se mutan usando muestreo gaussiano Box-Muller. Las disposiciones más antiguas (más arraigadas) mutan más que las recientes. La memoria episódica se elimina; los patrones semánticos persisten.</p>
       <p class="transform-detail">
-        Mutation: Box-Muller gaussian<br/>
-        Age weighting: older = higher variance<br/>
-        Episodic memory: deleted on death<br/>
-        Semantic patterns: persist across generations
+        Mutación: Box-Muller gaussian<br/>
+        Ponderación por edad: mayor antigüedad = mayor varianza<br/>
+        Memoria episódica: eliminada al morir<br/>
+        Patrones semánticos: persisten entre generaciones
       </p>
     </div>
   </div>
@@ -1363,9 +1363,9 @@
 
       <!-- T4 feeds back -->
       <path d="M 590 155 Q 650 100 590 45" stroke="#a855f7" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
-      <text x="654" y="103" fill="#4b5563" font-size="8" font-family="monospace">next gen</text>
+      <text x="654" y="103" fill="#4b5563" font-size="8" font-family="monospace">sig. gen.</text>
     </svg>
-    <p class="diagram-caption">T2, T1, T3, T5 feed into consciousness — T6 monitors vitality — T4 carries traits to the next generation</p>
+    <p class="diagram-caption">T2, T1, T3, T5 alimentan la consciencia — T6 monitorea la vitalidad — T4 transmite rasgos a la siguiente generación</p>
   </div>
 </section>
 
@@ -1374,63 +1374,63 @@
   <p class="section-tag">06 — Visualización</p>
   <h2 class="section-title">Neural <span>Canvas</span></h2>
   <p class="section-lead">
-    60fps Canvas 2D brain visualization. Six brain regions mapped to ARIA's live state. Pseudo-3D depth rendering with neural signal sparks traveling between regions.
+    Visualización cerebral Canvas 2D a 60fps. Seis regiones cerebrales mapeadas al estado en vivo de ARIA. Renderizado pseudo-3D con destellos de señales neuronales viajando entre regiones.
   </p>
 
   <!-- Brain regions -->
-  <p class="section-tag" style="margin-bottom:16px;">Brain Regions</p>
+  <p class="section-tag" style="margin-bottom:16px;">Regiones Cerebrales</p>
   <div class="neural-regions-grid">
     <div class="neural-region-card">
       <p class="neural-region-name">Meta Control</p>
-      <p class="neural-region-desc">Frontal lobe. Governs overall disposition and compass orientation.</p>
+      <p class="neural-region-desc">Lóbulo frontal. Gobierna la disposición general y la orientación del Compass.</p>
     </div>
     <div class="neural-region-card">
-      <p class="neural-region-name">Working Memory</p>
-      <p class="neural-region-desc">Prefrontal. Active marks and grooves in the current session.</p>
+      <p class="neural-region-name">Memoria de Trabajo</p>
+      <p class="neural-region-desc">Prefrontal. Marcas y surcos activos en la sesión actual.</p>
     </div>
     <div class="neural-region-card">
-      <p class="neural-region-name">Association</p>
-      <p class="neural-region-desc">Temporal-parietal. Cross-links between sediment layers and embeddings.</p>
+      <p class="neural-region-name">Asociación</p>
+      <p class="neural-region-desc">Temporal-parietal. Vínculos cruzados entre capas de sedimento y embeddings.</p>
     </div>
     <div class="neural-region-card">
-      <p class="neural-region-name">Cerebellum</p>
-      <p class="neural-region-desc">Habit automaticity and procedural reflexes. Deepest sediment layer.</p>
+      <p class="neural-region-name">Cerebelo</p>
+      <p class="neural-region-desc">Automaticidad de hábitos y reflejos procedimentales. Capa de sedimento más profunda.</p>
     </div>
     <div class="neural-region-card">
-      <p class="neural-region-name">Brainstem</p>
-      <p class="neural-region-desc">Vitality baseline, energy management, entropy monitoring (T6).</p>
+      <p class="neural-region-name">Tronco Encefálico</p>
+      <p class="neural-region-desc">Línea base de vitalidad, gestión de energía, monitoreo de entropía (T6).</p>
     </div>
     <div class="neural-region-card">
-      <p class="neural-region-name">Sensory Cortex</p>
-      <p class="neural-region-desc">Input processing. World imprint signals (T3) and dream stream fragments.</p>
+      <p class="neural-region-name">Córtex Sensorial</p>
+      <p class="neural-region-desc">Procesamiento de entradas. Señales de impronta del mundo (T3) y fragmentos del flujo de sueños.</p>
     </div>
   </div>
 
   <!-- Neural Canvas features -->
   <div class="neural-features-list">
     <div class="neural-feature">
-      <p class="neural-feature-label">60fps rendering</p>
-      <p class="neural-feature-desc">Canvas 2D animation loop. Brain activity updates in real time as ARIA processes messages and world cycles run.</p>
+      <p class="neural-feature-label">Renderizado a 60fps</p>
+      <p class="neural-feature-desc">Bucle de animación Canvas 2D. La actividad cerebral se actualiza en tiempo real mientras ARIA procesa mensajes y se ejecutan los ciclos del mundo.</p>
     </div>
     <div class="neural-feature">
-      <p class="neural-feature-label">Pseudo-3D depth</p>
-      <p class="neural-feature-desc">Each brain region has a z-value. Regions are rendered back-to-front. Farther regions appear smaller and dimmer — gives volumetric illusion on a 2D canvas.</p>
+      <p class="neural-feature-label">Profundidad pseudo-3D</p>
+      <p class="neural-feature-desc">Cada región cerebral tiene un valor z. Las regiones se renderizan de atrás hacia adelante. Las más lejanas aparecen más pequeñas y tenues — genera ilusión volumétrica en un canvas 2D.</p>
     </div>
     <div class="neural-feature">
-      <p class="neural-feature-label">Neural sparks</p>
-      <p class="neural-feature-desc">Signal particles travel between regions along weighted paths. Frequency and intensity reflect current processing load and active transformation pipelines.</p>
+      <p class="neural-feature-label">Destellos neuronales</p>
+      <p class="neural-feature-desc">Partículas de señal viajan entre regiones por rutas ponderadas. La frecuencia e intensidad reflejan la carga de procesamiento actual y los pipelines de transformación activos.</p>
     </div>
     <div class="neural-feature">
-      <p class="neural-feature-label">Vitality bar</p>
-      <p class="neural-feature-desc">Live vitality 0→1 scale. Green above 0.6, yellow 0.15–0.6, red below 0.15. Turns red and pulses when entropy collapse death is approaching (T6).</p>
+      <p class="neural-feature-label">Barra de vitalidad</p>
+      <p class="neural-feature-desc">Escala de vitalidad en vivo 0→1. Verde por encima de 0.6, amarillo entre 0.15–0.6, rojo por debajo de 0.15. Se vuelve roja y pulsa cuando se aproxima la muerte por colapso de entropía (T6).</p>
     </div>
     <div class="neural-feature">
-      <p class="neural-feature-label">Stats overlay</p>
-      <p class="neural-feature-desc">Live counters: Neurons, Synapses, Generation, Compass bearing, Vitality score. Updates every frame.</p>
+      <p class="neural-feature-label">Superposición de estadísticas</p>
+      <p class="neural-feature-desc">Contadores en vivo: Neuronas, Sinapsis, Generación, Orientación del Compass, Puntuación de vitalidad. Se actualiza en cada fotograma.</p>
     </div>
     <div class="neural-feature">
-      <p class="neural-feature-label">Brain silhouette</p>
-      <p class="neural-feature-desc">SVG silhouette background anchors region positions anatomically. Dark, minimal — does not compete with activity layer.</p>
+      <p class="neural-feature-label">Silueta cerebral</p>
+      <p class="neural-feature-desc">Fondo de silueta SVG que ancla las posiciones de las regiones anatómicamente. Oscura, minimalista — no compite con la capa de actividad.</p>
     </div>
   </div>
 </section>
