@@ -9,3 +9,8 @@
 export function isLifecycleEnabled(): boolean {
   return process.env['ARIA_LIFECYCLE_ENABLED'] === 'true';
 }
+
+/** Whether the embeddings/semantic memory system is active */
+export function isEmbeddingsEnabled(): boolean {
+  return process.env['ARIA_EMBEDDINGS_ENABLED'] === 'true';
+}

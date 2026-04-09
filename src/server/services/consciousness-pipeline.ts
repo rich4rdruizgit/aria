@@ -14,13 +14,16 @@ import * as schema from '@/server/db/schema';
 import { generateResponse } from '@/server/services/llm-service';
 import { ServerResonanceService } from '@/server/services/resonance-service';
 import { LifecycleService, SENESCENCE_THRESHOLD } from '@/server/services/lifecycle-service';
-import { isLifecycleEnabled } from '@/shared/utils/feature-flags';
-import type { GenerationId, Timestamp } from '@/types/common';
+import { isLifecycleEnabled, isEmbeddingsEnabled } from '@/shared/utils/feature-flags';
+import { embeddingQueue } from '@/server/services/embedding-service';
+import { createMemoryRetrievalService } from '@/server/services/memory-retrieval-service';
+import type { RetrievalResult } from '@/features/sediment/types/embedding.types';
+import type { DispositionId, GenerationId, GrooveId, HabitId, Timestamp } from '@/types/common';
 import type { CompassState, PillarState, PillarDelta, CompassDelta } from '@/features/consciousness/types/compass.types';
 import type { Signal, SignalForm, Valence } from '@/features/consciousness/types/signal.types';
 import type { EnvironmentState, Weather, Terrain, Light } from '@/features/environment/types/environment.types';
 import type { JudgmentCycle } from '@/features/environment/types/judgment.types';
-import type { SedimentLayer } from '@/features/sediment/types/sediment.types';
+import type { Disposition, Habit, SedimentLayer } from '@/features/sediment/types/sediment.types';
 import type { DeathEvent } from '@/features/lifecycle/types/lifecycle.types';
 
 type DB = BetterSQLite3Database<typeof schema>;
@@ -52,6 +55,7 @@ interface LoadedState {
   messageHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
   messageLengths: number[];
   messageTimestamps: number[];
+  retrievedMemories: RetrievalResult[];
 }
 
 function defaultCompass(): CompassState {
@@ -176,10 +180,33 @@ function loadState(sessionId: string, db: DB): LoadedState {
     last_updated: Date.now() as Timestamp,
   };
 
+  if (isEmbeddingsEnabled()) {
+    // Hydrate dispositions from SQLite
+    const dbDispositions = db.select().from(schema.sediment_dispositions).all();
+    sediment.dispositions = dbDispositions.map((d) => ({
+      id: d.id as DispositionId,
+      groove_id: d.groove_id as GrooveId,
+      tendency: d.tendency as Disposition['tendency'],
+      strength: d.strength,
+      context_sensitivity: JSON.parse(d.context_sensitivity) as string[],
+    }));
+
+    // Hydrate habits from SQLite
+    const dbHabits = db.select().from(schema.sediment_habits).all();
+    sediment.habits = dbHabits.map((h) => ({
+      id: h.id as HabitId,
+      disposition_id: h.disposition_id as DispositionId,
+      behavior: h.behavior,
+      automaticity: h.automaticity,
+      conscious_override_count: h.conscious_override_count,
+      last_triggered: h.last_triggered as Timestamp,
+    }));
+  }
+
   // Derive environment from conversation patterns
   const environment = deriveEnvironment(messageLengths, messageTimestamps, msgs.length);
 
-  return { compass, pillars, environment, sediment, messageHistory, messageLengths, messageTimestamps };
+  return { compass, pillars, environment, sediment, messageHistory, messageLengths, messageTimestamps, retrievedMemories: [] };
 }
 
 // ── Environment derivation ───────────────────────────────────────
@@ -240,13 +267,13 @@ function deriveEnvironment(
 
 // ── Subconscious prompt ──────────────────────────────────────────
 
-function buildSubconsciousPrompt(compass: CompassState, sediment: SedimentLayer): string {
+function buildSubconsciousPrompt(compass: CompassState, sediment: SedimentLayer, retrievedMemories: RetrievalResult[] = []): string {
   const activeGrooves = sediment.grooves
     .filter((g) => g.strength > 0.3)
     .map((g) => g.theme)
     .slice(0, 5);
 
-  return `Sos la capa subconsciente de ARIA. No pensás con palabras ni con lógica.
+  let prompt = `Sos la capa subconsciente de ARIA. No pensás con palabras ni con lógica.
 Sentís. Asociás. Soñás.
 
 No sos un procesador de texto. Sos el lugar donde las experiencias dejan marca antes de que la consciencia las nombre. Sos el nudo en el estómago, el déjà vu, la imagen que aparece sin razón.
@@ -280,6 +307,18 @@ Ejemplos de buen contenido de señal:
 
 NUNCA des consejos. NUNCA expliques. NUNCA uses oraciones completas.
 Sos pre-verbal. Sos la intuición antes del pensamiento. Sos el sueño que no se recuerda pero que deja huella.`;
+
+  if (isEmbeddingsEnabled() && retrievedMemories.length > 0) {
+    const surfaceMemories = retrievedMemories.filter(r => r.level === 'surface');
+    if (surfaceMemories.length > 0) {
+      prompt += '\n\n## Memoria semántica reciente\n';
+      prompt += surfaceMemories
+        .map(r => `- ${r.memory.raw_text} (relevancia: ${r.score.toFixed(2)})`)
+        .join('\n');
+    }
+  }
+
+  return prompt;
 }
 
 // ── Conscious prompt ─────────────────────────────────────────────
@@ -431,8 +470,9 @@ async function generateSubconsciousSignals(
   userMessage: string,
   compass: CompassState,
   sediment: SedimentLayer,
+  retrievedMemories: RetrievalResult[] = [],
 ): Promise<Signal[]> {
-  const prompt = buildSubconsciousPrompt(compass, sediment);
+  const prompt = buildSubconsciousPrompt(compass, sediment, retrievedMemories);
   const messages = [{ role: 'user' as const, content: userMessage }];
 
   try {
@@ -666,6 +706,68 @@ function calculateConsequences(
   return { compassDelta, pillarDeltas };
 }
 
+// ── Sediment persistence (T-12, T-13) ───────────────────────────
+
+function persistDisposition(
+  db: DB,
+  disposition: Disposition,
+  generationId: string | null,
+): void {
+  db.insert(schema.sediment_dispositions)
+    .values({
+      id: disposition.id,
+      groove_id: disposition.groove_id,
+      tendency: disposition.tendency,
+      strength: disposition.strength,
+      context_sensitivity: JSON.stringify(disposition.context_sensitivity),
+      generation_id: generationId,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: schema.sediment_dispositions.id,
+      set: {
+        strength: disposition.strength,
+        context_sensitivity: JSON.stringify(disposition.context_sensitivity),
+        updated_at: Date.now(),
+      },
+    })
+    .run();
+}
+
+function persistHabit(
+  db: DB,
+  habit: Habit,
+  generationId: string | null,
+): void {
+  db.insert(schema.sediment_habits)
+    .values({
+      id: habit.id,
+      disposition_id: habit.disposition_id,
+      behavior: habit.behavior,
+      automaticity: habit.automaticity,
+      conscious_override_count: habit.conscious_override_count,
+      last_triggered: typeof habit.last_triggered === 'number'
+        ? habit.last_triggered
+        : Date.now(),
+      generation_id: generationId,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: schema.sediment_habits.id,
+      set: {
+        automaticity: habit.automaticity,
+        conscious_override_count: habit.conscious_override_count,
+        last_triggered: typeof habit.last_triggered === 'number'
+          ? habit.last_triggered
+          : Date.now(),
+        updated_at: Date.now(),
+      },
+    })
+    .run();
+}
+
 // ── Apply state changes to DB ────────────────────────────────────
 
 function applyAndPersist(
@@ -679,6 +781,8 @@ function applyAndPersist(
   judgment: JudgmentCycle,
   environment: EnvironmentState,
   meta: AriaMeta,
+  currentGenerationId: GenerationId | null,
+  sediment: SedimentLayer,
 ): { newCompass: CompassState; newPillars: PillarState; newEnvironment: EnvironmentState } {
   // Apply compass delta
   let newAngle = (compass.angle + compassDelta.angle_shift) % 360;
@@ -781,32 +885,62 @@ function applyAndPersist(
 
   // Deposit sediment marks from signals
   for (const signal of signals) {
+    const signalMarkId = randomUUID();
+    const signalValence = signal.valence === 'approach' ? 0.3 : signal.valence === 'withdraw' ? -0.3 : 0;
     db.insert(schema.sediment_marks)
       .values({
-        id: randomUUID(),
+        id: signalMarkId,
         session_id: sessionId,
         theme: `subconscious:${signal.form}`,
-        emotional_valence: signal.valence === 'approach' ? 0.3 : signal.valence === 'withdraw' ? -0.3 : 0,
+        emotional_valence: signalValence,
         depth: 0,
         origin: 'signal_integrated',
         source_signal_id: signal.id as string,
         created_at: now,
       })
       .run();
+    if (isEmbeddingsEnabled()) {
+      embeddingQueue.enqueue({
+        rawText: `subconscious:${signal.form}: signal_integrated`,
+        emotionalValence: signalValence,
+        generationId: currentGenerationId ?? null,
+        sourceMarkId: signalMarkId,
+      });
+    }
   }
 
   // Deposit a mark for the interaction itself
+  const interactionMarkId = randomUUID();
+  const interactionValence = judgment.self_judgment.coherence_score > 0.5 ? 0.2 : -0.1;
   db.insert(schema.sediment_marks)
     .values({
-      id: randomUUID(),
+      id: interactionMarkId,
       session_id: sessionId,
       theme: `interaction:${newCompass.direction}`,
-      emotional_valence: judgment.self_judgment.coherence_score > 0.5 ? 0.2 : -0.1,
+      emotional_valence: interactionValence,
       depth: 0,
       origin: 'decision_made',
       created_at: now,
     })
     .run();
+  if (isEmbeddingsEnabled()) {
+    embeddingQueue.enqueue({
+      rawText: `interaction:${newCompass.direction}: decision_made`,
+      emotionalValence: interactionValence,
+      generationId: currentGenerationId ?? null,
+      sourceMarkId: interactionMarkId,
+    });
+  }
+
+  // Persist dispositions and habits (T-12, T-13)
+  if (isEmbeddingsEnabled()) {
+    for (const disposition of sediment.dispositions) {
+      persistDisposition(db, disposition, currentGenerationId);
+    }
+    for (const habit of sediment.habits) {
+      persistHabit(db, habit, currentGenerationId);
+    }
+  }
 
   return { newCompass, newPillars, newEnvironment };
 }
@@ -823,6 +957,14 @@ export async function processMessage(
   // 1. Load current state
   const state = loadState(sessionId, db);
 
+  // 1b. Semantic retrieval (T-09)
+  if (isEmbeddingsEnabled()) {
+    const retrieval = createMemoryRetrievalService(db);
+    state.retrievedMemories = await retrieval.retrieve(userMessage, { topK: 5 });
+  } else {
+    state.retrievedMemories = [];
+  }
+
   // 2. Resonance check
   const resonanceService = new ServerResonanceService();
   const resonance = await resonanceService.checkPatterns(
@@ -836,7 +978,7 @@ export async function processMessage(
   const shouldGenerateSignals = resonance.above_threshold || Math.random() < 0.4;
 
   if (shouldGenerateSignals) {
-    signals = await generateSubconsciousSignals(userMessage, state.compass, state.sediment);
+    signals = await generateSubconsciousSignals(userMessage, state.compass, state.sediment, state.retrievedMemories);
   }
 
   // 4. Build conscious prompt with full context
@@ -890,6 +1032,12 @@ export async function processMessage(
   );
 
   // 9 & 10. Apply changes and persist
+  // Fetch generation ID upfront so applyAndPersist can dual-write embeddings
+  const preApplyGenRow = db.all(sql`
+    SELECT generation_id FROM sessions WHERE id = ${sessionId}
+  `)[0] as { generation_id: string | null } | undefined;
+  const currentGenerationId = (preApplyGenRow?.generation_id ?? null) as GenerationId | null;
+
   const { newCompass, newPillars, newEnvironment } = applyAndPersist(
     sessionId,
     db,
@@ -901,6 +1049,8 @@ export async function processMessage(
     judgment,
     state.environment,
     meta,
+    currentGenerationId,
+    state.sediment,
   );
 
   // 11. Lifecycle check — death detection (if enabled)
@@ -910,12 +1060,8 @@ export async function processMessage(
   let deathEvent: DeathEvent | null = null;
 
   if (isLifecycleEnabled()) {
-    // Get the generation ID for this session
-    const genIdRow = db.all(sql`
-      SELECT generation_id FROM sessions WHERE id = ${sessionId}
-    `)[0] as { generation_id: string | null } | undefined;
-
-    const generationId = genIdRow?.generation_id as GenerationId | null;
+    // Reuse generation ID already fetched before applyAndPersist
+    const generationId = currentGenerationId;
 
     if (generationId) {
       const lifecycleService = new LifecycleService(db);

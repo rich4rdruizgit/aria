@@ -83,6 +83,9 @@ export interface SedimentStoreState {
   // Stats
   getTotalDepth: () => number;
 
+  // Server hydration (embeddings pipeline)
+  hydrateFromServer: (dispositions: Disposition[], habits: Habit[]) => void;
+
   // Reset (testing)
   clear: () => void;
 }
@@ -408,6 +411,18 @@ export const useSedimentStore = create<SedimentStoreState>((set, get) => ({
 
   clearForNewGeneration: () => {
     set({ sediment: createEmptySediment() });
+  },
+
+  // ── Server hydration (T-15) ──────────────────────────────────
+
+  hydrateFromServer: (dispositions: Disposition[], habits: Habit[]) => {
+    set((state) => ({
+      sediment: {
+        ...state.sediment,
+        dispositions,
+        habits,
+      },
+    }));
   },
 
   clear: () => {
