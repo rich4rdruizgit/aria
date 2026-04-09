@@ -200,6 +200,24 @@ const CREATE_TABLES_SQL = `
   CREATE INDEX IF NOT EXISTS idx_sediment_habits_generation
     ON sediment_habits(generation_id);
 
+  CREATE TABLE IF NOT EXISTS vitality_history (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp     INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+    vitality      REAL NOT NULL,
+    h_entropy     REAL NOT NULL,
+    novelty       REAL NOT NULL,
+    variance      REAL NOT NULL,
+    exploration   REAL NOT NULL,
+    generation_id TEXT REFERENCES generations(id),
+    cycle_count   INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_vitality_history_timestamp
+    ON vitality_history(timestamp DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_vitality_history_generation
+    ON vitality_history(generation_id);
+
   CREATE TABLE IF NOT EXISTS interaction_outcomes (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     timestamp         INTEGER NOT NULL DEFAULT (unixepoch() * 1000),

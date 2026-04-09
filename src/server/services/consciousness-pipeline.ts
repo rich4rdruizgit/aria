@@ -14,7 +14,9 @@ import * as schema from '@/server/db/schema';
 import { generateResponse } from '@/server/services/llm-service';
 import { ServerResonanceService } from '@/server/services/resonance-service';
 import { LifecycleService, SENESCENCE_THRESHOLD } from '@/server/services/lifecycle-service';
-import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled, isDecisionEngineEnabled } from '@/shared/utils/feature-flags';
+import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled, isDecisionEngineEnabled, isVitalityEnabled } from '@/shared/utils/feature-flags';
+import { createVitalityService, ACTION_HISTORY_WINDOW } from '@/server/services/vitality-service';
+import type { ActionRecord } from '@/server/services/vitality-service';
 import { getDecisionEngine, CANDIDATE_ACTIONS } from '@/server/services/decision-engine';
 import type { ScoredAction } from '@/server/services/decision-engine';
 import { embeddingQueue } from '@/server/services/embedding-service';
@@ -41,6 +43,13 @@ function getCompassBiasService(db: DB): ReturnType<typeof createCompassBiasServi
   }
   return _compassBiasService;
 }
+
+// ── Module-level state for Vitality System (T6) ──────────────────
+// Action buffer lives in memory — only vitality snapshots go to the DB.
+// Bounded to ACTION_HISTORY_WINDOW entries.
+const _actionBuffer: ActionRecord[] = [];
+let _vitalityCycleCount = 0;
+const VITALITY_COMPUTE_INTERVAL = 10; // compute + persist every N cycles
 
 // ── Response type ────────────────────────────────────────────────
 
@@ -1153,6 +1162,62 @@ export async function processMessage(
     }
   }
 
+  // 10d. Vitality system (T6 — ARIA v4)
+  // Build ActionRecord from the current cycle and push to the in-memory buffer.
+  // Every VITALITY_COMPUTE_INTERVAL cycles, compute+persist a vitality snapshot
+  // and check whether sustained low vitality triggers entropy_collapse death.
+  let vitalityDeathEvent: DeathEvent | null = null;
+
+  if (isVitalityEnabled()) {
+    _vitalityCycleCount += 1;
+
+    // Determine if this actionType was novel in the current buffer
+    const actionType = selectedDecision?.action.type ?? newCompass.direction;
+    const seenTypes = new Set(_actionBuffer.map((a) => a.actionType));
+    const isNovelTile = !seenTypes.has(actionType);
+
+    const record: ActionRecord = {
+      actionType,
+      utilityScore: selectedDecision?.confidence ?? newCompass.magnitude,
+      contextEmbedding: null, // T2 embeddings not injected here — left for future wiring
+      isNovelTile,
+      timestamp: Date.now(),
+    };
+
+    _actionBuffer.push(record);
+    // Keep buffer bounded
+    if (_actionBuffer.length > ACTION_HISTORY_WINDOW) {
+      _actionBuffer.shift();
+    }
+
+    // Compute + persist every VITALITY_COMPUTE_INTERVAL cycles
+    if (_vitalityCycleCount % VITALITY_COMPUTE_INTERVAL === 0) {
+      const vitalityService = createVitalityService(db);
+
+      // computeAndRecord persists the snapshot and returns the metrics
+      await vitalityService.computeAndRecord(
+        _actionBuffer,
+        currentGenerationId,
+        _vitalityCycleCount,
+      );
+
+      // Check sustained death condition
+      const { dead } = vitalityService.checkDeathCondition(currentGenerationId);
+
+      if (dead && currentGenerationId) {
+        // Build a synthetic DeathEvent for entropy_collapse
+        vitalityDeathEvent = {
+          generation_id: currentGenerationId,
+          cause: 'entropy_collapse',
+          biological_age: 0, // not applicable — will be recomputed in handleDeath if needed
+          conditions: [],
+          timestamp: Date.now() as any,
+        };
+        console.log(`[ARIA:vitality] entropy_collapse detected (gen: ${currentGenerationId}, cycle: ${_vitalityCycleCount})`);
+      }
+    }
+  }
+
   // 11. Lifecycle check — death detection (if enabled)
   // Runs AFTER state is persisted (step 9). Death event is attached to the
   // response so the client can handle the transition. The current response
@@ -1182,6 +1247,12 @@ export async function processMessage(
         lifecycleService.handleDeath(deathEvent, newCompass, newPillars, state.sediment);
         console.log(`[ARIA:lifecycle] Death detected mid-conversation: ${deathEvent.cause} (gen: ${generationId})`);
       }
+
+      // Handle entropy_collapse from vitality system — lifecycle must be enabled for rebirth
+      if (!deathEvent && vitalityDeathEvent && currentGenerationId) {
+        lifecycleService.handleDeath(vitalityDeathEvent, newCompass, newPillars, state.sediment);
+        deathEvent = vitalityDeathEvent;
+      }
     }
   }
 
@@ -1196,6 +1267,6 @@ export async function processMessage(
     judgment,
     sediment_depth: state.sediment.depth + 1,
     timestamp: now,
-    death_event: deathEvent,
+    death_event: deathEvent ?? vitalityDeathEvent,
   };
 }

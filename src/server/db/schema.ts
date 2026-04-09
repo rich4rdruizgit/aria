@@ -170,6 +170,22 @@ export const memory_embeddings = sqliteTable('memory_embeddings', {
   source_mark_id: text('source_mark_id').references(() => sediment_marks.id),
 });
 
+// ── Vitality History ─────────────────────────────────────────────
+
+export const vitality_history = sqliteTable('vitality_history', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  timestamp: integer('timestamp')
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  vitality: real('vitality').notNull(),
+  h_entropy: real('h_entropy').notNull(),
+  novelty: real('novelty').notNull(),
+  variance: real('variance').notNull(),
+  exploration: real('exploration').notNull(),
+  generation_id: text('generation_id').references(() => generations.id),
+  cycle_count: integer('cycle_count').notNull().default(0),
+});
+
 // ── Interaction Outcomes ─────────────────────────────────────────
 
 export const interaction_outcomes = sqliteTable('interaction_outcomes', {
