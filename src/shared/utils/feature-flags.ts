@@ -24,3 +24,8 @@ export function isCompassBiasEnabled(): boolean {
 export function isWorldImprintEnabled(): boolean {
   return process.env['ARIA_WORLD_IMPRINT_ENABLED'] === 'true';
 }
+
+/** Whether the sub-symbolic decision engine (T5) is active */
+export function isDecisionEngineEnabled(): boolean {
+  return process.env['ARIA_DECISION_ENGINE_ENABLED'] === 'true';
+}
