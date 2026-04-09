@@ -14,3 +14,8 @@ export function isLifecycleEnabled(): boolean {
 export function isEmbeddingsEnabled(): boolean {
   return process.env['ARIA_EMBEDDINGS_ENABLED'] === 'true';
 }
+
+/** Whether the implicit compass bias system is active */
+export function isCompassBiasEnabled(): boolean {
+  return process.env['ARIA_COMPASS_BIAS_ENABLED'] === 'true';
+}

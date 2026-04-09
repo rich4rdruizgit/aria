@@ -14,9 +14,10 @@ import * as schema from '@/server/db/schema';
 import { generateResponse } from '@/server/services/llm-service';
 import { ServerResonanceService } from '@/server/services/resonance-service';
 import { LifecycleService, SENESCENCE_THRESHOLD } from '@/server/services/lifecycle-service';
-import { isLifecycleEnabled, isEmbeddingsEnabled } from '@/shared/utils/feature-flags';
+import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled } from '@/shared/utils/feature-flags';
 import { embeddingQueue } from '@/server/services/embedding-service';
 import { createMemoryRetrievalService } from '@/server/services/memory-retrieval-service';
+import { createCompassBiasService } from '@/server/services/compass-bias-service';
 import type { RetrievalResult } from '@/features/sediment/types/embedding.types';
 import type { DispositionId, GenerationId, GrooveId, HabitId, Timestamp } from '@/types/common';
 import type { CompassState, PillarState, PillarDelta, CompassDelta } from '@/features/consciousness/types/compass.types';
@@ -27,6 +28,17 @@ import type { Disposition, Habit, SedimentLayer } from '@/features/sediment/type
 import type { DeathEvent } from '@/features/lifecycle/types/lifecycle.types';
 
 type DB = BetterSQLite3Database<typeof schema>;
+
+// ── Module-level singleton for CompassBiasService ────────────────
+// Lazily created on first processMessage call (needs DB reference).
+let _compassBiasService: ReturnType<typeof createCompassBiasService> | null = null;
+
+function getCompassBiasService(db: DB): ReturnType<typeof createCompassBiasService> {
+  if (!_compassBiasService) {
+    _compassBiasService = createCompassBiasService(db);
+  }
+  return _compassBiasService;
+}
 
 // ── Response type ────────────────────────────────────────────────
 
@@ -267,7 +279,7 @@ function deriveEnvironment(
 
 // ── Subconscious prompt ──────────────────────────────────────────
 
-function buildSubconsciousPrompt(compass: CompassState, sediment: SedimentLayer, retrievedMemories: RetrievalResult[] = []): string {
+function buildSubconsciousPrompt(compass: CompassState, sediment: SedimentLayer, retrievedMemories: RetrievalResult[] = [], biasProse?: string): string {
   const activeGrooves = sediment.grooves
     .filter((g) => g.strength > 0.3)
     .map((g) => g.theme)
@@ -316,6 +328,10 @@ Sos pre-verbal. Sos la intuición antes del pensamiento. Sos el sueño que no se
         .map(r => `- ${r.memory.raw_text} (relevancia: ${r.score.toFixed(2)})`)
         .join('\n');
     }
+  }
+
+  if (biasProse) {
+    prompt += `\n\n${biasProse}`;
   }
 
   return prompt;
@@ -471,8 +487,9 @@ async function generateSubconsciousSignals(
   compass: CompassState,
   sediment: SedimentLayer,
   retrievedMemories: RetrievalResult[] = [],
+  biasProse?: string,
 ): Promise<Signal[]> {
-  const prompt = buildSubconsciousPrompt(compass, sediment, retrievedMemories);
+  const prompt = buildSubconsciousPrompt(compass, sediment, retrievedMemories, biasProse);
   const messages = [{ role: 'user' as const, content: userMessage }];
 
   try {
@@ -965,6 +982,14 @@ export async function processMessage(
     state.retrievedMemories = [];
   }
 
+  // 1c. Compass bias field (T1 — ARIA v4)
+  let biasProse: string | undefined;
+  if (isCompassBiasEnabled()) {
+    const compassBiasService = getCompassBiasService(db);
+    const biasField = await compassBiasService.computeBiasField(userMessage);
+    biasProse = biasField.cold_start ? undefined : compassBiasService.formatForPrompt(biasField) || undefined;
+  }
+
   // 2. Resonance check
   const resonanceService = new ServerResonanceService();
   const resonance = await resonanceService.checkPatterns(
@@ -978,7 +1003,7 @@ export async function processMessage(
   const shouldGenerateSignals = resonance.above_threshold || Math.random() < 0.4;
 
   if (shouldGenerateSignals) {
-    signals = await generateSubconsciousSignals(userMessage, state.compass, state.sediment, state.retrievedMemories);
+    signals = await generateSubconsciousSignals(userMessage, state.compass, state.sediment, state.retrievedMemories, biasProse);
   }
 
   // 4. Build conscious prompt with full context
@@ -1052,6 +1077,30 @@ export async function processMessage(
     currentGenerationId,
     state.sediment,
   );
+
+  // 10b. Record compass bias outcome (T1 — ARIA v4)
+  if (isCompassBiasEnabled()) {
+    const compassBiasService = getCompassBiasService(db);
+    // Fetch current generation number (integer) for the outcome record
+    const genNumRow = db.get(sql`
+      SELECT g.number as gen_number
+      FROM sessions s
+      LEFT JOIN generations g ON g.id = s.generation_id
+      WHERE s.id = ${sessionId}
+    `) as { gen_number: number | null } | undefined;
+    const generationNumber = genNumRow?.gen_number ?? 0;
+
+    // Fire-and-forget — outcome recording must not block the response
+    compassBiasService
+      .recordOutcome({
+        actionType: newCompass.direction,
+        userMessage,
+        outcomeValence: compassDelta.magnitude_delta,
+        outcomeMagnitude: Math.abs(compassDelta.magnitude_delta),
+        generation: generationNumber,
+      })
+      .catch((e) => console.error('[ARIA:bias] recordOutcome error:', e));
+  }
 
   // 11. Lifecycle check — death detection (if enabled)
   // Runs AFTER state is persisted (step 9). Death event is attached to the

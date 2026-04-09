@@ -199,6 +199,22 @@ const CREATE_TABLES_SQL = `
 
   CREATE INDEX IF NOT EXISTS idx_sediment_habits_generation
     ON sediment_habits(generation_id);
+
+  CREATE TABLE IF NOT EXISTS interaction_outcomes (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp         INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+    action_type       TEXT NOT NULL,
+    context_embedding BLOB,
+    outcome_valence   REAL NOT NULL DEFAULT 0.0,
+    outcome_magnitude REAL NOT NULL DEFAULT 0.0,
+    generation        INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_interaction_outcomes_timestamp
+    ON interaction_outcomes(timestamp DESC);
+
+  CREATE INDEX IF NOT EXISTS idx_interaction_outcomes_action
+    ON interaction_outcomes(action_type);
 `;
 
 /**

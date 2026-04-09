@@ -170,6 +170,20 @@ export const memory_embeddings = sqliteTable('memory_embeddings', {
   source_mark_id: text('source_mark_id').references(() => sediment_marks.id),
 });
 
+// ── Interaction Outcomes ─────────────────────────────────────────
+
+export const interaction_outcomes = sqliteTable('interaction_outcomes', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  timestamp: integer('timestamp')
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  action_type: text('action_type').notNull(),
+  context_embedding: blob('context_embedding', { mode: 'buffer' }), // nullable
+  outcome_valence: real('outcome_valence').notNull().default(0.0),
+  outcome_magnitude: real('outcome_magnitude').notNull().default(0.0),
+  generation: integer('generation').notNull().default(0),
+});
+
 // ── Sediment: Dispositions ───────────────────────────────────────
 
 export const sediment_dispositions = sqliteTable('sediment_dispositions', {
