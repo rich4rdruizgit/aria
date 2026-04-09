@@ -21,6 +21,8 @@ export interface NeuralCanvasProps {
   isProcessing: boolean;
   /** 0-1, used for the status badge */
   biologicalAge?: number;
+  /** 0-1 vitality score; null when no vitality data yet */
+  vitality?: number;
 }
 
 // ── Region identifiers ────────────────────────────────────────────
@@ -54,6 +56,29 @@ export interface RegionDef {
   baseCount: number;
   /** Maximum particle count at full activity */
   maxCount: number;
+  /**
+   * Pseudo-3D depth: positive = closer to viewer, negative = further back.
+   * Range roughly -0.20 (deepest) to +0.20 (closest).
+   * Optional — defaults to 0 (neutral depth) when omitted.
+   */
+  z?: number;
+}
+
+// ── Neural signal spark (travels between regions) ─────────────────
+
+export interface Spark {
+  /** Journey completion — 0 (at source) → 1 (at destination) */
+  progress: number;
+  /** Progress increment per frame */
+  speed: number;
+  /** Index into REGION_DEFS for the source region */
+  fromIdx: number;
+  /** Index into REGION_DEFS for the destination region */
+  toIdx: number;
+  /** Hex color inherited from source region */
+  color: string;
+  /** Base alpha (0.6–1.0) */
+  alpha: number;
 }
 
 // ── Particle ──────────────────────────────────────────────────────
@@ -93,4 +118,5 @@ export interface NeuralStateResponse {
   worldActivity: number;
   isProcessing: boolean;
   biologicalAge: number;
+  vitality: number | null;
 }

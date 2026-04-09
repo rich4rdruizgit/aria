@@ -1,5 +1,5 @@
 /**
- * ARIA — NeuralCanvas component v2
+ * ARIA — NeuralCanvas component v3
  *
  * Canvas 2D visualization of ARIA's neural activity. Six brain regions
  * rendered as particle systems, connected by synaptic lines.
@@ -12,6 +12,11 @@
  *   - Cross-region connections use gradient lines + isProcessing boost
  *   - Region labels always visible (min opacity 0.15)
  *   - Synapses = max(12, marks + grooves) — never zero
+ *
+ * v3 improvements:
+ *   - Pseudo-3D depth cues: z-value per region scales size + opacity
+ *   - Neural signal sparks: glowing dots travel along cross-connections
+ *   - Brain silhouette: subtle two-lobe outline drawn as background
  *
  * Regions:
  *   Meta Control    — top center   — consciousness / coherence
@@ -28,10 +33,12 @@ import type {
   RegionDef,
   RegionRuntime,
   Particle,
+  Spark,
 } from '../types/neural.types';
 
 // ── Region definitions (static config) ────────────────────────────
 // rx/ry are fractions of Math.min(cw, ch) — aspect-ratio independent
+// z: positive = closer to viewer (+0.20 max), negative = further back (−0.20 min)
 
 const REGION_DEFS: RegionDef[] = [
   {
@@ -42,6 +49,7 @@ const REGION_DEFS: RegionDef[] = [
     cx: 0.50, cy: 0.16,
     rx: 0.22, ry: 0.13,
     baseCount: 12, maxCount: 45,
+    z: 0.20,
   },
   {
     id: 'working_memory',
@@ -51,6 +59,7 @@ const REGION_DEFS: RegionDef[] = [
     cx: 0.22, cy: 0.42,
     rx: 0.17, ry: 0.13,
     baseCount: 10, maxCount: 40,
+    z: 0.10,
   },
   {
     id: 'association',
@@ -60,6 +69,7 @@ const REGION_DEFS: RegionDef[] = [
     cx: 0.78, cy: 0.42,
     rx: 0.17, ry: 0.13,
     baseCount: 10, maxCount: 40,
+    z: 0.10,
   },
   {
     id: 'cerebellum',
@@ -69,6 +79,7 @@ const REGION_DEFS: RegionDef[] = [
     cx: 0.50, cy: 0.60,
     rx: 0.18, ry: 0.12,
     baseCount: 8, maxCount: 35,
+    z: -0.05,
   },
   {
     id: 'brainstem',
@@ -78,6 +89,7 @@ const REGION_DEFS: RegionDef[] = [
     cx: 0.26, cy: 0.80,
     rx: 0.15, ry: 0.11,
     baseCount: 8, maxCount: 30,
+    z: -0.20,
   },
   {
     id: 'sensory_cortex',
@@ -87,6 +99,7 @@ const REGION_DEFS: RegionDef[] = [
     cx: 0.74, cy: 0.80,
     rx: 0.15, ry: 0.11,
     baseCount: 8, maxCount: 30,
+    z: 0.05,
   },
 ];
 
@@ -125,13 +138,24 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
+ * Depth scale factor for pseudo-3D effect.
+ * z=0 → scale 1.0 (neutral), z=+0.20 → 1.056 (closer/bigger),
+ * z=−0.20 → 0.944 (farther/smaller).
+ */
+function depthScale(z: number): number {
+  return 1 + z * 0.28;
+}
+
+/**
  * Compute pixel ellipse radii from normalized region def.
  * Uses minDim so regions look the same regardless of canvas aspect ratio.
+ * Applies pseudo-3D depth scaling when the region has a z value.
  */
 function ellipseRadii(def: RegionDef, minDim: number): { eRx: number; eRy: number } {
+  const ds = depthScale(def.z ?? 0);
   return {
-    eRx: def.rx * minDim,
-    eRy: def.ry * minDim * 0.70, // slight horizontal flatten for organic feel
+    eRx: def.rx * minDim * ds,
+    eRy: def.ry * minDim * 0.70 * ds, // slight horizontal flatten for organic feel
   };
 }
 
@@ -148,13 +172,14 @@ function spawnParticle(
   const t = Math.sqrt(Math.random());
   const x = def.cx * cw + Math.cos(angle) * eRx * t * 0.8;
   const y = def.cy * ch + Math.sin(angle) * eRy * t * 0.8;
+  const ds = depthScale(def.z ?? 0);
 
   return {
     x,
     y,
     vx: randRange(-0.3, 0.3),
     vy: randRange(-0.3, 0.3),
-    r: dormant ? randRange(0.8, 1.4) : randRange(1.2, 2.4),
+    r: (dormant ? randRange(0.8, 1.4) : randRange(1.2, 2.4)) * ds,
     opacity: dormant ? randRange(0.08, 0.18) : randRange(0.4, 0.85),
     pulseTimer: 0,
     pulseIntensity: 0,
@@ -230,6 +255,7 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
 
   // All animation state in refs — never React state
   const regionsRef  = useRef<RegionRuntime[]>([]);
+  const sparksRef   = useRef<Spark[]>([]);
   const rafRef      = useRef<number>(0);
   const dimsRef     = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
 
@@ -249,6 +275,9 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
         nextPulseIn: Math.floor(randRange(30, 120)),
       };
     });
+
+    // Clear sparks on resize
+    sparksRef.current = [];
   }, []);
 
   // ── RAF loop ──────────────────────────────────────────────────
@@ -266,7 +295,10 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
 
     // ── 1. Update activity + particle count ───────────────────
 
-    for (const region of regionsRef.current) {
+    for (let regionIdx = 0; regionIdx < regionsRef.current.length; regionIdx++) {
+      const region = regionsRef.current[regionIdx];
+      if (!region) continue;
+
       const newActivity = computeActivity(region.def.id, p);
       region.activityLevel = newActivity;
 
@@ -297,6 +329,30 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
           }
         }
         region.nextPulseIn = Math.floor(randRange(20, 100) / (newActivity + 0.1));
+
+        // ── 2a. Maybe spawn a spark ────────────────────────
+        if (Math.random() < 0.5) {
+          // Find connections that include this region
+          const eligible = CROSS_CONNECTIONS.filter(
+            ([ia, ib]) => ia === regionIdx || ib === regionIdx,
+          );
+          if (eligible.length > 0) {
+            const pair = eligible[Math.floor(Math.random() * eligible.length)];
+            if (pair) {
+              const [fromIdx, toIdx] = pair[0] === regionIdx
+                ? [pair[0], pair[1]]
+                : [pair[1], pair[0]];
+              sparksRef.current.push({
+                progress: 0,
+                speed: randRange(0.008, 0.018),
+                fromIdx,
+                toIdx,
+                color: region.def.color,
+                alpha: randRange(0.6, 1.0),
+              });
+            }
+          }
+        }
       }
 
       // ── 3. Update particles (brownian + soft boundary) ───
@@ -343,20 +399,46 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
       }
     }
 
+    // ── 3b. Update sparks ─────────────────────────────────────
+
+    for (const spark of sparksRef.current) {
+      spark.progress += spark.speed;
+    }
+    sparksRef.current = sparksRef.current.filter((spark) => spark.progress < 1);
+
     // ── 4. Clear + background ────────────────────────────────
 
     ctx.clearRect(0, 0, cw, ch);
     ctx.fillStyle = '#050507';
     ctx.fillRect(0, 0, cw, ch);
 
+    // ── 4a. Brain silhouette (two overlapping lobes) ─────────
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120,120,180,0.05)';
+    ctx.lineWidth = 1.5;
+
+    // Left hemisphere lobe
+    ctx.beginPath();
+    ctx.ellipse(cw * 0.38, ch * 0.48, minDim * 0.28, minDim * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Right hemisphere lobe
+    ctx.beginPath();
+    ctx.ellipse(cw * 0.62, ch * 0.48, minDim * 0.28, minDim * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+
     // Subtle radial ambient glow per active region
     for (const region of regionsRef.current) {
       const { def, activityLevel } = region;
       if (activityLevel < 0.05) continue;
+      const ds = depthScale(def.z ?? 0);
       const { eRx } = ellipseRadii(def, minDim);
       const grad = ctx.createRadialGradient(
         def.cx * cw, def.cy * ch, 0,
-        def.cx * cw, def.cy * ch, eRx * 1.8,
+        def.cx * cw, def.cy * ch, eRx * 1.8 * ds,
       );
       const [r, g, b] = hexToRgb(def.color);
       grad.addColorStop(0, `rgba(${r},${g},${b},${activityLevel * 0.07})`);
@@ -365,18 +447,26 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
       ctx.fillRect(0, 0, cw, ch);
     }
 
+    // ── Draw regions back-to-front (sort by z ascending) ─────
+    // Lower z = farther back = drawn first so closer regions appear on top.
+
+    const sortedRegions = [...regionsRef.current].sort(
+      (a, b) => (a.def.z ?? 0) - (b.def.z ?? 0),
+    );
+
     // ── 5a. Region outlines (always visible, even when dormant) ──
 
-    for (const region of regionsRef.current) {
+    for (const region of sortedRegions) {
       const { def, activityLevel } = region;
       const { eRx, eRy } = ellipseRadii(def, minDim);
+      const ds = depthScale(def.z ?? 0);
       const [r, g, b] = hexToRgb(def.color);
-      // Minimum alpha 0.06 so dormant regions are always subtly present
-      const outlineAlpha = Math.max(0.06, activityLevel * 0.20);
+      // Minimum alpha 0.15 — depth affects SIZE only, not visibility
+      const outlineAlpha = Math.max(0.15, activityLevel * 0.35);
       ctx.beginPath();
       ctx.ellipse(def.cx * cw, def.cy * ch, eRx, eRy, 0, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(${r},${g},${b},${outlineAlpha})`;
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 1.0 * Math.max(0.6, ds);
       ctx.stroke();
     }
 
@@ -425,7 +515,7 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
 
     // ── 5c. Intra-region connections ──────────────────────────────
 
-    for (const region of regionsRef.current) {
+    for (const region of sortedRegions) {
       const { def, particles, activityLevel } = region;
       if (activityLevel < 0.02) continue;
 
@@ -455,17 +545,55 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
       }
     }
 
-    // ── 5d. Particles ─────────────────────────────────────────────
+    // ── 5d. Neural signal sparks ──────────────────────────────────
 
-    for (const region of regionsRef.current) {
+    for (const spark of sparksRef.current) {
+      const regionFrom = regionsRef.current[spark.fromIdx];
+      const regionTo   = regionsRef.current[spark.toIdx];
+      if (!regionFrom || !regionTo) continue;
+
+      const x1 = regionFrom.def.cx * cw;
+      const y1 = regionFrom.def.cy * ch;
+      const x2 = regionTo.def.cx * cw;
+      const y2 = regionTo.def.cy * ch;
+
+      const sx = x1 + (x2 - x1) * spark.progress;
+      const sy = y1 + (y2 - y1) * spark.progress;
+
+      // Bell-curve opacity: fade in then fade out
+      const bellAlpha = spark.alpha * Math.sin(spark.progress * Math.PI);
+
+      const [r, g, b] = hexToRgb(spark.color);
+
+      // Outer glow
+      const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 12);
+      glow.addColorStop(0, `rgba(${r},${g},${b},${bellAlpha * 0.6})`);
+      glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.beginPath();
+      ctx.fillStyle = glow;
+      ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright core dot
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${r},${g},${b},${bellAlpha})`;
+      ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ── 5e. Particles ─────────────────────────────────────────────
+
+    for (const region of sortedRegions) {
       const { def, particles, activityLevel } = region;
       const [r, g, b] = hexToRgb(def.color);
+      const ds = depthScale(def.z ?? 0);
+      const depthOpacityMult = Math.max(0.5, ds);
 
       for (const particle of particles) {
         const isPulsing   = particle.pulseTimer > 0;
         const pulseScale  = isPulsing ? 1 + 0.5 * particle.pulseIntensity * (particle.pulseTimer / 30) : 1;
         const radius      = particle.r * pulseScale;
-        const baseOpacity = particle.opacity * Math.max(0.15, 0.4 + activityLevel * 0.6);
+        const baseOpacity = particle.opacity * Math.max(0.35, 0.4 + activityLevel * 0.6) * depthOpacityMult;
         const opacity     = isPulsing
           ? Math.min(1, baseOpacity + particle.pulseIntensity * 0.4)
           : baseOpacity;
@@ -490,30 +618,30 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
       }
     }
 
-    // ── 5e. Region labels (always visible) ───────────────────────
+    // ── 5f. Region labels (always visible) ───────────────────────
 
     ctx.font = '10px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    for (const region of regionsRef.current) {
+    for (const region of sortedRegions) {
       const { def, activityLevel } = region;
       const { eRy } = ellipseRadii(def, minDim);
       const lx = def.cx * cw;
       const ly = def.cy * ch + eRy + 12;
       // Minimum alpha 0.15 so labels are always readable
-      const alpha = Math.max(0.15, clamp(activityLevel * 1.5, 0, 0.75));
+      const alpha = Math.max(0.35, clamp(activityLevel * 1.5, 0, 0.85));
       const [r, g, b] = hexToRgb(def.color);
       ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
       ctx.fillText(def.label, lx, ly);
     }
 
-    // ── 5f. Stats overlay ─────────────────────────────────────────
+    // ── 5g. Stats overlay ─────────────────────────────────────────
 
     const totalParticles   = regionsRef.current.reduce((s, rr) => s + rr.particles.length, 0);
     // Synapses = real sediment connections; minimum 12 (basal activity)
     const semanticSynapses = Math.max(12, p.sedimentLayers.marks.length + p.sedimentLayers.grooves.length);
-    const { compassValue, biologicalAge = 0 } = p;
+    const { compassValue, biologicalAge = 0, vitality = null } = p;
     const generation = Math.max(1, p.generation);
 
     let badgeLabel: string;
@@ -529,6 +657,16 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
       badgeColor = '#34d399';
     }
 
+    // Vitality bar color thresholds
+    let vitalityBarColor: string;
+    if (vitality != null && vitality >= 0.5) {
+      vitalityBarColor = '#34d399'; // green — healthy
+    } else if (vitality != null && vitality >= 0.15) {
+      vitalityBarColor = '#fbbf24'; // yellow — caution
+    } else {
+      vitalityBarColor = '#f87171'; // red — danger / no data
+    }
+
     const lineH  = 15;
     const padX   = 10;
     const padY   = 10;
@@ -537,10 +675,12 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
       `Synapses:   ${semanticSynapses}`,
       `Generation: ${generation}`,
       `Compass:    ${compassValue.toFixed(2)}`,
+      `Vitality:   ${vitality != null ? vitality.toFixed(2) : '—'}`,
     ];
 
+    // Extra height: badge row (20) + vitality label (13) + bar (4) + spacing (6)
     const panelW = 148;
-    const panelH = lines.length * lineH + 34;
+    const panelH = lines.length * lineH + 34 + 23;
 
     ctx.fillStyle = 'rgba(10,10,15,0.82)';
     ctx.beginPath();
@@ -560,6 +700,32 @@ export function NeuralCanvas(props: NeuralCanvasProps): React.JSX.Element {
     ctx.font = 'bold 9px monospace';
     ctx.fillStyle = badgeColor;
     ctx.fillText(`● ${badgeLabel}`, padX + 8, badgeY);
+
+    // ── Vitality bar ──────────────────────────────────────────────
+    const barLabelY = badgeY + 14;
+    ctx.font = '9px monospace';
+    ctx.fillStyle = 'rgba(140,140,160,0.75)';
+    ctx.fillText('VITALITY', padX + 8, barLabelY);
+
+    const barY    = barLabelY + 11;
+    const barW    = 132;
+    const barH    = 4;
+    const barX    = padX + 8;
+    const fillW   = vitality != null ? Math.max(0, Math.min(1, vitality)) * barW : 0;
+
+    // Track (background)
+    ctx.fillStyle = 'rgba(60,60,80,0.60)';
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 2);
+    ctx.fill();
+
+    // Fill
+    if (fillW > 0) {
+      ctx.fillStyle = vitalityBarColor;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, fillW, barH, 2);
+      ctx.fill();
+    }
 
     rafRef.current = requestAnimationFrame(drawFrame);
   }, []);

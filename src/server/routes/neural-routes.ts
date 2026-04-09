@@ -105,6 +105,22 @@ export function createNeuralRoutes(worldOrchestrator: WorldOrchestrator): Hono {
 
       const generationNumber = currentGen?.number ?? 1;
 
+      // ── Vitality score ────────────────────────────────────────
+
+      let vitalityScore: number | null = null;
+
+      if (currentGen) {
+        const latestVitality = db
+          .select({ vitality: schema.vitality_history.vitality })
+          .from(schema.vitality_history)
+          .where(eq(schema.vitality_history.generation_id, currentGen.id))
+          .orderBy(desc(schema.vitality_history.cycle_count))
+          .limit(1)
+          .all();
+
+        vitalityScore = latestVitality[0]?.vitality ?? null;
+      }
+
       // ── Generation traits (habits, dispositions, biologicalAge) ──
 
       let habits: any[] = [];
@@ -169,6 +185,7 @@ export function createNeuralRoutes(worldOrchestrator: WorldOrchestrator): Hono {
         worldActivity,
         isProcessing,
         biologicalAge,
+        vitality: vitalityScore,
       };
 
       return c.json(response);

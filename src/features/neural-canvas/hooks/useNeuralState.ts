@@ -52,6 +52,7 @@ export function useNeuralState(): UseNeuralStateReturn {
         worldActivity: res.worldActivity,
         isProcessing: res.isProcessing,
         biologicalAge: res.biologicalAge,
+        vitality: res.vitality ?? undefined,
       });
 
       setError(null);

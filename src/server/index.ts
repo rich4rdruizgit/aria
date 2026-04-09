@@ -19,6 +19,8 @@ import { genealogyRoutes } from '@/server/routes/genealogy-routes';
 import { WorldOrchestrator } from '@/features/world-builder/services/world-orchestrator';
 import { createWorldRoutes } from '@/features/world-builder/routes/world-routes';
 import { createNeuralRoutes } from '@/server/routes/neural-routes';
+import { environmentalImprintService } from '@/server/services/environmental-imprint-service';
+import { isWorldImprintEnabled } from '@/shared/utils/feature-flags';
 
 const app = new Hono();
 
@@ -43,7 +45,12 @@ app.route('/api', signalRoutes);
 app.route('/api', resonanceRoutes);
 app.route('/api', genealogyRoutes);
 
-const worldOrchestrator = new WorldOrchestrator();
+const worldOrchestrator = new WorldOrchestrator({
+  imprintCallback: isWorldImprintEnabled()
+    ? (state, history, energy, cycle) =>
+        environmentalImprintService.imprint(state, history, energy, cycle).then(() => {})
+    : undefined,
+});
 app.route('/api', createWorldRoutes(worldOrchestrator));
 app.route('/api', createNeuralRoutes(worldOrchestrator));
 

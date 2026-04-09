@@ -320,9 +320,145 @@ class WorldStorageImpl implements WorldStorage {
   }
 }
 
+// ── In-Memory Implementation ────────────────────────────────────
+
+/**
+ * Server-safe (Node.js) implementation of WorldStorage backed by plain Maps.
+ * Used when IndexedDB is unavailable (e.g. Next.js server-side, tests).
+ */
+class MemoryWorldStorage implements WorldStorage {
+  private worldStates = new Map<string, ARIAWorldState>();
+  private cycleHistory: CycleRecord[] = [];
+  private footprints = new Map<string, VisitorFootprint>();
+
+  async init(): Promise<void> {
+    // no-op — nothing to open
+  }
+
+  close(): void {
+    // no-op — nothing to close
+  }
+
+  // ── World State ─────────────────────────────────────────────
+
+  async saveWorldState(state: ARIAWorldState): Promise<void> {
+    this.worldStates.set(state.metadata.generation_id, state);
+  }
+
+  async loadWorldState(generationId: GenerationId): Promise<ARIAWorldState | null> {
+    return this.worldStates.get(generationId) ?? null;
+  }
+
+  async loadLatestWorldState(): Promise<ARIAWorldState | null> {
+    let latest: ARIAWorldState | null = null;
+    for (const state of this.worldStates.values()) {
+      if (
+        latest === null ||
+        state.metadata.generation_number > latest.metadata.generation_number
+      ) {
+        latest = state;
+      }
+    }
+    return latest;
+  }
+
+  async deleteWorldState(generationId: GenerationId): Promise<void> {
+    this.worldStates.delete(generationId);
+  }
+
+  // ── Cycle History ───────────────────────────────────────────
+
+  async saveCycleRecord(record: CycleRecord): Promise<void> {
+    this.cycleHistory.push(record);
+  }
+
+  async getCycleHistory(
+    generationId: GenerationId,
+    options: { fromCycle?: number; toCycle?: number; limit?: number } = {},
+  ): Promise<CycleRecord[]> {
+    const { fromCycle, toCycle, limit } = options;
+
+    let results = this.cycleHistory.filter((r) => r.generation_id === generationId);
+
+    if (fromCycle !== undefined) {
+      results = results.filter((r) => r.cycle_number >= fromCycle);
+    }
+    if (toCycle !== undefined) {
+      results = results.filter((r) => r.cycle_number <= toCycle);
+    }
+    if (limit !== undefined) {
+      results = results.slice(0, limit);
+    }
+
+    return results;
+  }
+
+  async getLatestCycle(generationId: GenerationId): Promise<CycleRecord | null> {
+    const records = this.cycleHistory.filter((r) => r.generation_id === generationId);
+    if (records.length === 0) return null;
+    return records.reduce((latest, r) =>
+      r.cycle_number > latest.cycle_number ? r : latest,
+    );
+  }
+
+  // ── Visitor Footprints ──────────────────────────────────────
+
+  async saveFootprint(footprint: VisitorFootprint): Promise<void> {
+    this.footprints.set(footprint.id, footprint);
+  }
+
+  async getFootprintsInArea(center: Position, radius: number): Promise<VisitorFootprint[]> {
+    const r2 = radius * radius;
+    return Array.from(this.footprints.values()).filter((fp) => {
+      const dx = fp.position.x - center.x;
+      const dy = fp.position.y - center.y;
+      return dx * dx + dy * dy <= r2;
+    });
+  }
+
+  async getFootprintsByVisitor(visitorId: string): Promise<VisitorFootprint[]> {
+    return Array.from(this.footprints.values()).filter(
+      (fp) => fp.visitor_id === visitorId,
+    );
+  }
+
+  // ── Utility ─────────────────────────────────────────────────
+
+  async clearAll(): Promise<void> {
+    this.worldStates.clear();
+    this.cycleHistory = [];
+    this.footprints.clear();
+  }
+
+  async exportWorldData(generationId: GenerationId): Promise<WorldExport> {
+    const worldState = await this.loadWorldState(generationId);
+    if (!worldState) {
+      throw new Error(`No world state found for generation: ${generationId}`);
+    }
+
+    const cycleHistory = await this.getCycleHistory(generationId);
+
+    const knownIds = new Set(worldState.visitor_footprints.map((fp) => fp.id));
+    const visitorFootprints =
+      knownIds.size > 0
+        ? Array.from(this.footprints.values()).filter((fp) => knownIds.has(fp.id))
+        : [];
+
+    return {
+      world_state: worldState,
+      cycle_history: cycleHistory,
+      visitor_footprints: visitorFootprints,
+      exported_at: Date.now(),
+    };
+  }
+}
+
 // ── Factory ─────────────────────────────────────────────────────
 
 /** Create a new WorldStorage instance. Call `init()` before use. */
 export function createWorldStorage(): WorldStorage {
+  if (typeof indexedDB === 'undefined') {
+    return new MemoryWorldStorage();
+  }
   return new WorldStorageImpl();
 }

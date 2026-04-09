@@ -35,11 +35,16 @@ import {
   type HeartbeatStats,
   type IntervalHint,
 } from './ollama-client';
-import {
-  environmentalImprintService,
-  IMPRINT_HISTORY_WINDOW,
-} from '@/server/services/environmental-imprint-service';
-import { isWorldImprintEnabled } from '@/shared/utils/feature-flags';
+// IMPRINT_HISTORY_WINDOW mirrors the constant in environmental-imprint-service.
+// Duplicated here to avoid importing a server-only module into the client bundle.
+const IMPRINT_HISTORY_WINDOW = 20;
+
+type ImprintCallback = (
+  state: ARIAWorldState,
+  positionHistory: Position[],
+  avgEnergy: number,
+  cycleNumber: number,
+) => Promise<void>;
 
 // ── Configuration ────────────────────────────────────────────────
 
@@ -48,6 +53,8 @@ export interface WorldOrchestratorConfig {
   ollamaModel?: string;
   heartbeatIntervalMs?: number;
   autoStart?: boolean;
+  /** Server-only: environmental imprinting callback. Not passed on the client. */
+  imprintCallback?: ImprintCallback;
 }
 
 // ── Event System ─────────────────────────────────────────────────
@@ -104,7 +111,7 @@ export class WorldOrchestrator {
   private readonly storage: WorldStorage;
   private readonly ollamaClient: OllamaWorldClient;
   private readonly heartbeat: WorldHeartbeat;
-  private readonly config: Required<WorldOrchestratorConfig>;
+  private readonly config: Required<Omit<WorldOrchestratorConfig, 'imprintCallback'>> & { imprintCallback?: ImprintCallback };
 
   // ── State ───────────────────────────────────────────────────
   private worldState: ARIAWorldState | null = null;
@@ -495,11 +502,10 @@ export class WorldOrchestrator {
         this.positionHistory = this.positionHistory.slice(-maxHistory);
       }
 
-      // 10c. Environmental imprinting — world → memory feedback
-      if (isWorldImprintEnabled()) {
+      // 10c. Environmental imprinting — world → memory feedback (server-only)
+      if (this.config.imprintCallback) {
         const avgEnergy = this.computeAverageEnergy();
-        environmentalImprintService
-          .imprint(currentState, this.positionHistory, avgEnergy, cycleNumber)
+        this.config.imprintCallback(currentState, this.positionHistory, avgEnergy, cycleNumber)
           .catch((err) => {
             console.warn('[WorldOrchestrator] Environmental imprint failed:', err);
           });
