@@ -17,7 +17,8 @@ export type DeathCause =
   | 'inertia_terminal'    // inertia >= 0.95
   | 'agency_loss'         // ALL habits automaticity >= 0.9
   | 'dissolution'         // coherence <= 0.1
-  | 'resonance_collapse'; // resonance saturation >= 0.9 for N consecutive cycles
+  | 'resonance_collapse'  // resonance saturation >= 0.9 for N consecutive cycles
+  | 'entropy_collapse';   // vitality below DEATH_THRESHOLD for DEATH_WINDOW consecutive cycles
 
 /** Result of evaluating a single death condition */
 export interface DeathConditionResult {

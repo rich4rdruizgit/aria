@@ -29,3 +29,8 @@ export function isWorldImprintEnabled(): boolean {
 export function isDecisionEngineEnabled(): boolean {
   return process.env['ARIA_DECISION_ENGINE_ENABLED'] === 'true';
 }
+
+/** Whether the entropy-based vitality / death-by-entropy system (T6) is active */
+export function isVitalityEnabled(): boolean {
+  return process.env['ARIA_VITALITY_ENABLED'] === 'true';
+}
