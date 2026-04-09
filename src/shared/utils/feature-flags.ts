@@ -34,3 +34,8 @@ export function isDecisionEngineEnabled(): boolean {
 export function isVitalityEnabled(): boolean {
   return process.env['ARIA_VITALITY_ENABLED'] === 'true';
 }
+
+/** Whether the vector-space generational inheritance system (T4) is active */
+export function isVectorInheritanceEnabled(): boolean {
+  return process.env['ARIA_VECTOR_INHERITANCE_ENABLED'] === 'true';
+}

@@ -211,6 +211,10 @@ export const sediment_dispositions = sqliteTable('sediment_dispositions', {
   generation_id: text('generation_id').references(() => generations.id),
   created_at: integer('created_at').notNull(),
   updated_at: integer('updated_at').notNull(),
+  // T4: vector-inheritance columns
+  inherited: integer('inherited').notNull().default(0),
+  avg_valence: real('avg_valence').notNull().default(0.0),
+  parent_disposition_id: text('parent_disposition_id'),
 });
 
 // ── Sediment: Habits ─────────────────────────────────────────────

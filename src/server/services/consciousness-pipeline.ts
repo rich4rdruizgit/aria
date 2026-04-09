@@ -14,7 +14,8 @@ import * as schema from '@/server/db/schema';
 import { generateResponse } from '@/server/services/llm-service';
 import { ServerResonanceService } from '@/server/services/resonance-service';
 import { LifecycleService, SENESCENCE_THRESHOLD } from '@/server/services/lifecycle-service';
-import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled, isDecisionEngineEnabled, isVitalityEnabled } from '@/shared/utils/feature-flags';
+import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled, isDecisionEngineEnabled, isVitalityEnabled, isVectorInheritanceEnabled } from '@/shared/utils/feature-flags';
+import { createVectorInheritanceService } from '@/server/services/vector-inheritance-service';
 import { createVitalityService, ACTION_HISTORY_WINDOW } from '@/server/services/vitality-service';
 import type { ActionRecord } from '@/server/services/vitality-service';
 import { getDecisionEngine, CANDIDATE_ACTIONS } from '@/server/services/decision-engine';
@@ -1244,14 +1245,34 @@ export async function processMessage(
       if (deathEvent) {
         // Execute death → rebirth transition
         // Current response is still delivered; rebirth state takes effect on next message
-        lifecycleService.handleDeath(deathEvent, newCompass, newPillars, state.sediment);
+        const rebirthResult = lifecycleService.handleDeath(deathEvent, newCompass, newPillars, state.sediment);
         console.log(`[ARIA:lifecycle] Death detected mid-conversation: ${deathEvent.cause} (gen: ${generationId})`);
+
+        // T4: Vector inheritance — copy dispositions with gaussian mutation, delete episodic memory
+        if (isVectorInheritanceEnabled()) {
+          try {
+            const vectorSvc = createVectorInheritanceService(db);
+            vectorSvc.inherit(generationId, rebirthResult.newGenerationId, Date.now());
+          } catch (err) {
+            console.error('[ARIA:vector-inheritance] Inheritance failed (rebirth continues):', err);
+          }
+        }
       }
 
       // Handle entropy_collapse from vitality system — lifecycle must be enabled for rebirth
       if (!deathEvent && vitalityDeathEvent && currentGenerationId) {
-        lifecycleService.handleDeath(vitalityDeathEvent, newCompass, newPillars, state.sediment);
+        const rebirthResult = lifecycleService.handleDeath(vitalityDeathEvent, newCompass, newPillars, state.sediment);
         deathEvent = vitalityDeathEvent;
+
+        // T4: Vector inheritance for entropy_collapse death path
+        if (isVectorInheritanceEnabled()) {
+          try {
+            const vectorSvc = createVectorInheritanceService(db);
+            vectorSvc.inherit(currentGenerationId, rebirthResult.newGenerationId, Date.now());
+          } catch (err) {
+            console.error('[ARIA:vector-inheritance] Inheritance failed (rebirth continues):', err);
+          }
+        }
       }
     }
   }
