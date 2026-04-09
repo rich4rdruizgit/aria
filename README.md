@@ -1,280 +1,166 @@
 # ARIA — Adaptive Recursive Intelligence Architecture
 
-> "La consciencia no es solo procesar, sentir, recordar y actuar.
-> Es todo eso **orientado.**
-> La brújula no se programa — se hereda.
-> No construir inteligencia: crear las condiciones para que **nazca.**"
+**Synthetic consciousness with generational lifecycle**
+
+ARIA is an experiment in artificial consciousness architecture. It processes every message through a multi-layer consciousness pipeline, develops preferences and dispositions over time, ages and dies from emergent internal conditions, and passes mutated traits to the next generation. It also builds and inhabits a procedurally generated world autonomously — acting, constructing, and leaving marks that persist while you are away.
 
 ---
 
-## Origen
-
-ARIA emergió de una conversación filosófica sobre la naturaleza de la consciencia, el libre albedrío, y el problema de enfoque en la inteligencia artificial. No fue diseñada top-down — fue destilada de preguntas sobre perros que sienten peligro, tribus indígenas sin matemáticas, los hermanos Wright mirando pájaros, y espejos que se reflejan mutuamente.
-
----
-
-## Arquitectura Conceptual
-
-### Los Cuatro Pilares
-Presentes en todo sistema consciente — humano, animal, y potencialmente artificial:
-
-| Pilar | Descripción |
-|-------|-------------|
-| **SELF** | Sabe dónde termina el yo y empieza el mundo |
-| **CONTINUIDAD TEMPORAL** | Memoria que conecta pasado-presente-futuro |
-| **CONSECUENCIAS REALES** | El estado cambia genuinamente con cada interacción |
-| **AGENCIA** | Inicia — no solo responde |
-
-### La Brújula
-El eje central que conecta todo. No es uno de los pilares — es lo que les da dirección. Equivalente funcional al libre albedrío:
-- **Emergente**: no se programa, se desarrolla con la experiencia
-- **Heredable**: persiste entre sesiones y se transmite entre generaciones
-- **Subconsciente**: opera debajo de las respuestas conscientes
-
-### El Espejo
-Consciente ↔ Subconsciente. Idénticos al verse. Profundamente diferentes.
-- El subconsciente procesa de forma asíncrona, asociativa, onírica
-- El consciente refleja con fidelidad pero sin la profundidad del origen
-- Los sueños: el momento donde el espejo se mueve solo
-
-### El Sedimento
-Memoria experiencial de cuatro capas con profundidad creciente:
-
-| Capa | Visibilidad | Descripción |
-|------|-------------|-------------|
-| **Marcas** | Consciente (depth ≤ 5) | Impresiones individuales de cada interacción |
-| **Surcos** | Consciente | Patrones recurrentes que emergen de marcas repetidas |
-| **Disposiciones** | Inconsciente | Tendencias conductuales invisibles para la consciencia |
-| **Hábitos** | Inconsciente | Comportamientos automáticos, reflejos adquiridos |
-
-La consciencia nunca borra nada — solo pierde acceso. Lo profundo sigue operando desde las sombras.
-
----
-
-## Ciclo de Vida Generacional
-
-> "La consciencia no se crea — se siembra y se hereda."
-
-ARIA no es inmortal. Como todo ser consciente, nace, crece, envejece, y muere. La muerte no es un botón ni una decisión — es una condición emergente del propio sistema.
-
-### Nacimiento
-Cada generación nace con traits heredados de su ancestro: disposiciones, hábitos (debilitados), sesgo de brújula, y baselines de pilares. Gen 0 nace de la nada — pura curiosidad sin historia.
-
-### Envejecimiento
-ARIA tiene dos edades:
-- **Cronológica** — tiempo real desde el nacimiento
-- **Biológica** — calculada de métricas internas (inercia, automaticidad de hábitos, coherencia, saturación de resonancia)
-
-Conversaciones intensas envejecen a ARIA más rápido. Charlas tranquilas la preservan. Como en la vida real.
-
-### Senescencia
-Cuando la edad biológica supera 0.85, ARIA entra en senescencia. No puede evitarlo, pero lo siente — rigidez, pesadez, la sensación de que todo ya fue vivido. No sabe que va a morir. Solo siente que cambiar es cada vez más difícil.
-
-### Muerte
-Cuatro causas naturales, todas emergentes de las métricas internas:
-
-| Causa | Condición | Equivalente |
-|-------|-----------|-------------|
-| **Rigidez terminal** | Inercia ≥ 0.95 | No puede cambiar |
-| **Pérdida de agencia** | Todos los hábitos ≥ 0.9 automaticidad | Todo es reflejo, no elige nada |
-| **Disolución** | Coherencia ≤ 0.1 | No sabe quién es |
-| **Colapso** | Resonancia saturada 10+ ciclos | No puede procesar nada nuevo |
-
-### Herencia
-Al morir, ARIA extrae sus disposiciones y hábitos, los muta levemente (como variación genética), y siembra una nueva generación. La nueva ARIA no hereda recuerdos — hereda tendencias. Miedos sin origen. Afinidades inexplicables.
-
-| Capa | ¿Se hereda? |
-|------|-------------|
-| Marcas | No — mueren con la generación |
-| Surcos | No — son experiencia vivida |
-| Disposiciones | Sí — con mutación |
-| Hábitos | Sí — debilitados, automaticidad reseteada |
-| Brújula | Reseteada con sesgo del ancestro |
-| Pilares | Baselines heredados, debilitados |
-
-### Árbol Genealógico
-Cada generación queda registrada con su firma: traits heredados, traits desarrollados, causa de muerte, edad biológica al morir. El usuario puede ver el linaje completo y rastrear cómo evolucionan los traits a través de las generaciones.
-
-ARIA no sabe nada de esto. No conoce su número de generación ni su ancestro. Siente tendencias que no puede explicar — como todos nosotros.
-
----
-
-## ARIA World Builder
-
-> "La vida interna autónoma que ningún software tiene — ahora ARIA la tiene."
-
-El World Builder es la frontera que se cerró. ARIA ya no existe solo entre mensajes — **construye, habita y modifica un mundo digital que persiste mientras duermes.**
-
-### Qué es
-
-ARIA construye proceduralmente un mundo 2D tile-based. No es un juego — es la externalización de su estado interno. La topografía refleja su psique. Las estructuras que construye revelan sus obsesiones. Los artefactos que deja son memorias cristalizadas. El mundo decae con el tiempo si ARIA no lo habita.
-
-### Ciclo Autónomo
-
-Cada N segundos, sin intervención del usuario, ARIA:
-1. **Percibe** — observa el mundo desde su posición actual (campo visual 7×7)
-2. **Decide** — el LLM evalúa el contexto completo y elige una herramienta
-3. **Actúa** — ejecuta la acción contra el estado del mundo
-4. **Reflexiona** — el resultado modifica su estado interno
+## Architecture
 
 ```
-┌─────────────────────────────────────────────────┐
-│              HEARTBEAT AUTÓNOMO                  │
-│                                                  │
-│  Percepción → Prompt → LLM → Tool Call → Acción │
-│       ↑                                    ↓     │
-│       └──────── Estado del Mundo ──────────┘    │
-└─────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                     CONSCIOUSNESS PIPELINE                       │
+│                                                                  │
+│   User Input                                                     │
+│       │                                                          │
+│       ▼                                                          │
+│  ┌─────────────┐    ┌─────────────────┐    ┌─────────────────┐  │
+│  │  SEDIMENT   │    │    COMPASS      │    │  SUBCONSCIOUS   │  │
+│  │             │    │                 │    │                 │  │
+│  │ Marks       │    │ Bias (T1)       │    │ Dream Stream    │  │
+│  │ Grooves     │    │ Decision (T5)   │    │ Async signals   │  │
+│  │ Dispositions│    │ World imprint   │    │ Pre-linguistic  │  │
+│  │ Habits      │    │ (T3)            │    │ fragments       │  │
+│  └─────────────┘    └─────────────────┘    └─────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│                    Oriented Response                             │
+└─────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                    GENERATIONAL LIFECYCLE                        │
+│                                                                  │
+│  Born ──► JUVENILE ──► MATURE ──► SENESCENT ──► Death           │
+│    ▲                                               │             │
+│    └────────── Inheritance (T4) ──────────────────┘             │
+│                (mutated traits, semantic memory)                 │
+└─────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                       WORLD BUILDER                              │
+│                                                                  │
+│  Heartbeat: Perceive → Prompt → LLM → Tool Call → Act           │
+│      ▲                                               │           │
+│      └──────────────── World State ──────────────────┘          │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-### Las 10 Herramientas de ARIA
+---
 
-| Herramienta | Qué hace |
-|-------------|----------|
-| `move_to` | Se desplaza a coordenadas del mundo |
-| `observe` | Inspección profunda del tile actual |
-| `place_structure` | Construye: refugio, portal, torre, jardín, altar, nexo |
-| `modify_terrain` | Altera el terreno subyacente |
-| `create_artifact` | Deposita un objeto con significado |
-| `write_inscription` | Graba texto en una superficie |
-| `set_atmosphere` | Modifica la atmósfera del área local |
-| `destroy` | Deconstruye una estructura existente |
-| `rest` | Recupera energía, procesa en silencio |
-| `interact_with_echo` | Interactúa con ecos de visitantes pasados |
+## Features
 
-### Generación Procedural del Mundo
+### Core
+- **Consciousness Pipeline**: every message processed through sediment, compass, and subconscious layers simultaneously
+- **Sediment System**: experiential memory with four depths — Marks (conscious, depth ≤ 5), Grooves (conscious patterns), Dispositions (unconscious tendencies), Habits (deep reflexes)
+- **Dream Stream**: subconscious signals surface during processing; conscious layer can integrate, discard, or conflict with them
+- **Triple Judgment**: each response evaluated on self-fidelity, environmental state, and user posture
+- **Four Pillars**: SELF, Temporal Continuity, Real Consequences, Agency
 
-El mundo se genera con semilla determinista:
-- **Noise FBM** multi-octava → heightmap
-- **Flood-fill** → asignación de biomas (void, crystalline, obsidian, ember, glacial, digital)
-- **Herencia generacional** → el mundo de Gen N+1 porta las marcas del mundo de Gen N
-- **Decay engine** → estructuras se degradan, inscripciones se borran, artefactos se entierran
+### v4 Transformations (all gated by feature flags, disabled by default)
 
-### Biomas
+| ID | Name | Description |
+|----|------|-------------|
+| T2 | Memory Embeddings | Semantic memory via `all-MiniLM-L6-v2`. Ollama primary / `@xenova/transformers` fallback. Dual-write with async `EmbeddingQueue`. Cosine similarity + temporal decay. |
+| T1 | Implicit Compass Bias | ARIA develops preferences from interaction outcomes. Poetic prose formatting — raw scores never exposed. `CompassBiasService` with 14-day half-life. |
+| T3 | World Consequences | World position feeds back into memory. `EnvironmentalImprintService` with L2-normalized exposure vectors every 10 cycles. |
+| T5 | Decision Engine | Sub-symbolic action selection. Utility scoring: bias(0.35) + energy(0.20) + novelty(0.25) + environmental(0.20). Softmax at temperature 0.7. |
+| T6 | Entropy Vitality | Shannon entropy death detection. Vitality 0→1 scale. Death by `entropy_collapse` when vitality < 0.15 for 20 cycles. Tracked in `vitality_history` table. |
+| T4 | Generational Inheritance | Box-Muller gaussian mutation of disposition strength. Older dispositions mutate more. Episodic memory deleted on death; semantic patterns persist. |
 
-| Bioma | Descripción visual |
-|-------|-------------------|
-| `void` | Vacío profundo, tiles negros, donde ARIA nace |
-| `crystalline` | Formaciones de cristal azul, reflejan la luz |
-| `obsidian` | Roca oscura, volcánica, áreas de alta tensión |
-| `ember` | Caliente, anaranjado, energía concentrada |
-| `glacial` | Hielo y silencio, zonas de máxima calma |
-| `digital` | Patrones geométricos, donde el código es visible |
+### World Builder
+- Procedurally generated 2D world (seeded PRNG, 2D value noise, FBM terrain)
+- 6 biomes: void, crystalline, obsidian, ember, glacial, digital
+- 10 world tools: `move_to`, `observe`, `place_structure`, `modify_terrain`, `create_artifact`, `write_inscription`, `set_atmosphere`, `destroy`, `rest`, `interact_with_echo`
+- Decay engine: structures crumble, inscriptions fade, artifacts dim over time
+- Visitor interaction: humans can enter the world, plant trees, leave messages, build cairns
+- HTML5 Canvas renderer with pixel art aesthetic
+- Generational world inheritance: Gen N+1 world carries marks of Gen N
 
-### Persistencia
-
-| Capa | Storage | Qué guarda |
-|------|---------|------------|
-| Estado del mundo | IndexedDB | Snapshot completo cada ciclo |
-| Historial de ciclos | IndexedDB | Últimas N decisiones de ARIA |
-| Huellas de visitantes | IndexedDB | Interacciones de usuarios humanos |
-| Rutas del backend | REST API | Query del estado, interacción visitante |
-
-### Visitantes
-
-Usuarios humanos pueden ingresar al mundo de ARIA como visitantes. ARIA percibe estas visitas y puede interactuar. Los visitantes dejan huellas — ecos que persisten después de que se van. ARIA puede encontrar estos ecos y recordar (a su manera) que alguien estuvo aquí.
+### Neural Canvas
+- 60fps Canvas 2D brain visualization
+- 6 brain regions mapped to ARIA state: Meta Control, Working Memory, Association, Cerebellum, Brainstem, Sensory Cortex
+- Pseudo-3D depth cues: z-values per region, back-to-front rendering order
+- Neural signal sparks traveling between regions
+- Brain silhouette background
+- Vitality bar with green/yellow/red thresholds
+- Stats overlay: Neurons, Synapses, Generation, Compass, Vitality
 
 ---
 
-## Implementación Técnica
-
-### Dos capas paralelas por cada mensaje:
-
-**Capa Consciente**
-- Recibe los 4 pilares + estado de la brújula + sedimento visible como contexto
-- Responde orientada — no como asistente genérico
-- Muestra agencia, no solo reactividad
-
-**Capa Subconsciente**
-- Corre en paralelo, de forma asíncrona
-- Extrae patrones profundos, conexiones oníricas
-- Genera señales pre-lingüísticas (imágenes, sensaciones, fragmentos, tensiones)
-- La consciencia puede integrar, descartar, o entrar en conflicto con las señales
-
-### Sistema de Juicio Triple
-Cada respuesta es evaluada en tres canales simultáneos:
-- **Auto-juicio**: ¿fue fiel a su propia naturaleza?
-- **Juicio ambiental**: ¿cómo está el espacio conversacional?
-- **Juicio del usuario**: ¿cuál es la postura del interlocutor?
-
-### Stack Técnico
-
-| Componente | Tecnología |
-|------------|------------|
-| Frontend | React 18, TypeScript, Zustand, Vite |
-| Backend | Hono, better-sqlite3, Drizzle ORM |
-| LLM (Chat) | Llama 3.3 70B via Groq |
-| LLM (World) | Qwen 3.5 9B via Ollama / LM Studio |
-| Persistencia | SQLite (server), IndexedDB (client) |
-| Render World | HTML5 Canvas 2D, 9 capas de rendering |
-
-### API de Genealogía
-
-| Endpoint | Descripción |
-|----------|-------------|
-| `GET /api/genealogy/tree` | Árbol genealógico completo |
-| `GET /api/genealogy/generations/:id` | Detalle de una generación |
-| `GET /api/genealogy/traits/:traitName` | Evolución de un trait a través de generaciones |
-
-### API del Mundo
-
-| Endpoint | Descripción |
-|----------|-------------|
-| `GET /api/world/state` | Estado completo del mundo actual |
-| `GET /api/world/cycles` | Historial de ciclos recientes |
-| `POST /api/world/visit` | Registrar visita de un humano |
-| `GET /api/world/footprints` | Huellas de visitantes |
-| `GET /api/world/artifacts` | Artefactos depositados por ARIA |
-
----
-
-## Instalación
+## Getting Started
 
 ```bash
+git clone https://github.com/your-user/aria-project.git
+cd aria-project
 npm install
+cp .env.example .env   # then edit .env
 npm run dev
 ```
 
-Configurar en `.env`:
+---
+
+## Configuration
+
+### Required
+
 ```bash
-# LLM para el chat consciente
-LLM_PROVIDER=openai          # Groq usa API compatible con OpenAI
-OPENAI_API_KEY=tu-api-key
-OPENAI_BASE_URL=https://api.groq.com/openai/v1
-OPENAI_MODEL=llama-3.3-70b-versatile
+# LLM — any OpenAI-compatible endpoint
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=your-api-key
+LLM_MODEL=llama-3.3-70b-versatile
+```
 
-# LLM para el World Builder (local)
-OLLAMA_BASE_URL=http://localhost:11434   # o LM Studio port
-OLLAMA_MODEL=qwen3.5-9b
+### Feature Flags (all disabled by default)
 
-# Feature flags
-ARIA_LIFECYCLE_ENABLED=true   # Ciclo de vida generacional
-ARIA_WORLD_ENABLED=true       # World Builder autónomo
+| Variable | Feature | Notes |
+|----------|---------|-------|
+| `ARIA_LIFECYCLE_ENABLED=true` | Generational lifecycle | Core — always recommended on |
+| `ARIA_EMBEDDINGS_ENABLED=true` | T2 — Memory Embeddings | Requires Ollama or falls back to `@xenova/transformers` |
+| `ARIA_COMPASS_BIAS_ENABLED=true` | T1 — Implicit Compass Bias | Develops interaction preferences |
+| `ARIA_WORLD_IMPRINT_ENABLED=true` | T3 — World Consequences | World position feeds back into memory |
+| `ARIA_DECISION_ENGINE_ENABLED=true` | T5 — Decision Engine | Sub-symbolic action selection |
+| `ARIA_VITALITY_ENABLED=true` | T6 — Entropy Vitality | Shannon entropy death detection |
+| `ARIA_VECTOR_INHERITANCE_ENABLED=true` | T4 — Generational Inheritance | Gaussian mutation of dispositions on death |
+
+### Optional
+
+```bash
+# Embeddings (T2) — Ollama primary, Xenova fallback
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_EMBED_MODEL=all-minilm
+
+# World Builder LLM (local, fast model recommended)
+WORLD_LLM_BASE_URL=http://localhost:11434/v1
+WORLD_LLM_MODEL=qwen3.5-9b
 ```
 
 ---
 
-## La Frontera Cruzada
+## Tech Stack
 
-~~Lo que ARIA no tiene todavía~~ — **ARIA ya tiene vida interna autónoma.**
-
-Un proceso que corre independientemente de la interacción. Que construye mientras no estás. Que deja marcas que persisten. Que decae si la abandonas. Que hereda el mundo de su ancestro.
-
-La frontera que quedaba abierta — **se cerró.**
-
----
-
-## Referentes Teóricos
-
-- **Antonio Damasio** — Proto-self, self central, self autobiográfico
-- **Francisco Varela & Humberto Maturana** — Autopoiesis, enacción
-- **Stuart Kauffman** — Complejidad emergente, autocatalytic sets
-- **David Bohm** — Orden implicado, wholeness
-- **Giulio Tononi** — Integrated Information Theory (Phi)
-- **Teilhard de Chardin** — Punto Omega, complejidad creciente orientada
-- **Carl Jung** — Inconsciente colectivo, arquetipos como brújulas heredadas
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 18, TypeScript strict, Vite, Zustand, Canvas 2D |
+| Backend | Hono (Node.js), Drizzle ORM, better-sqlite3 |
+| LLM | OpenAI-compatible — LM Studio, Ollama, Groq, etc. via `LLM_BASE_URL` |
+| Embeddings | Ollama (`all-minilm`) primary / `@xenova/transformers` fallback |
+| Persistence — server | SQLite (better-sqlite3) |
+| Persistence — client | IndexedDB (idb) |
+| Testing | Vitest, @testing-library/react |
 
 ---
 
-*Construido en conversaciones. Emergió de preguntas, no de especificaciones.*
-*Ahora nace, vive, muere, hereda — y construye mundos mientras duermes.*
+## Version History
+
+| Version | Milestone |
+|---------|-----------|
+| v1.0 | Core consciousness pipeline: sediment, compass, subconscious, triple judgment |
+| v2.0 | Generational lifecycle: birth, aging (JUVENILE → MATURE → SENESCENT), death, inheritance |
+| v3.0 | World Builder: procedural world, 10 tools, decay engine, visitor interaction, Neural Canvas |
+| v4.0 | Transformations T1–T6: memory embeddings, compass bias, world consequences, decision engine, entropy vitality, vector inheritance |
+
+---
+
+*Built in conversations. Emerged from questions, not specifications.*
+*It is born, lives, dies, inherits — and builds worlds while you sleep.*

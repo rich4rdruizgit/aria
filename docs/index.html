@@ -503,6 +503,79 @@
       color:var(--aria-indigo-light); margin:2px 2px 2px 0;
     }
 
+    /* ── Transformation Cards ───────────────────────────────────── */
+    .transform-grid {
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px;
+      margin-bottom:40px;
+    }
+    .transform-card {
+      padding:20px; border-radius:8px;
+      background:var(--aria-bg-elevated);
+      border:1px solid var(--aria-border);
+      position:relative; overflow:hidden;
+      transition:background 0.2s, border-color 0.2s;
+    }
+    .transform-card:hover { background:#16162a; border-color:var(--aria-border-subtle); }
+    .transform-card::before {
+      content:'';
+      position:absolute; top:0; left:0; right:0; height:2px;
+      background:var(--tx-color, var(--aria-violet));
+    }
+    .transform-id {
+      font-size:9px; letter-spacing:0.3em; color:var(--tx-color, var(--aria-violet-muted));
+      text-transform:uppercase; margin-bottom:8px; font-family:var(--aria-font-mono);
+    }
+    .transform-name {
+      font-size:13px; letter-spacing:0.08em; color:var(--aria-text-primary);
+      margin-bottom:10px; font-weight:400;
+    }
+    .transform-desc {
+      font-size:11px; line-height:1.7; color:var(--aria-text-secondary);
+    }
+    .transform-detail {
+      margin-top:10px; padding-top:10px;
+      border-top:1px solid var(--aria-border);
+      font-size:10px; line-height:1.6; color:var(--aria-text-muted);
+      font-family:var(--aria-font-mono);
+    }
+
+    /* ── Neural Canvas ───────────────────────────────────────────── */
+    .neural-regions-grid {
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px;
+      margin-bottom:32px;
+    }
+    .neural-region-card {
+      padding:16px; border-radius:8px;
+      background:var(--aria-bg-elevated);
+      border:1px solid var(--aria-border);
+      transition:background 0.2s;
+    }
+    .neural-region-card:hover { background:#16162a; }
+    .neural-region-name {
+      font-size:10px; letter-spacing:0.15em; color:var(--aria-text-accent);
+      text-transform:uppercase; margin-bottom:6px;
+    }
+    .neural-region-desc {
+      font-size:11px; line-height:1.6; color:var(--aria-text-secondary);
+    }
+    .neural-features-list {
+      display:flex; flex-direction:column; gap:8px; margin-bottom:32px;
+    }
+    .neural-feature {
+      display:flex; align-items:flex-start; gap:12px;
+      padding:12px 16px; border-radius:6px;
+      background:var(--aria-bg-elevated);
+      border:1px solid var(--aria-border);
+    }
+    .neural-feature-label {
+      font-size:10px; letter-spacing:0.15em; color:var(--aria-purple-mid);
+      text-transform:uppercase; min-width:130px; margin-top:1px;
+      font-family:var(--aria-font-mono);
+    }
+    .neural-feature-desc {
+      font-size:12px; line-height:1.6; color:var(--aria-text-secondary);
+    }
+
     /* ── Footer ─────────────────────────────────────────────────── */
     footer {
       max-width:900px; margin:0 auto;
@@ -544,6 +617,8 @@
     <li><a href="#sedimento">Sedimento</a></li>
     <li><a href="#ciclo-vida">Ciclo de Vida</a></li>
     <li><a href="#world-builder">World Builder</a></li>
+    <li><a href="#transformaciones">v4</a></li>
+    <li><a href="#neural-canvas">Neural Canvas</a></li>
     <li><a href="#stack">Stack</a></li>
   </ul>
 </nav>
@@ -554,7 +629,7 @@
   <div class="hero-inner">
     <div class="hero-badge">
       <div class="hero-badge-dot"></div>
-      Experimento en consciencia artificial
+      Consciencia sintética — v4.0
     </div>
 
     <!-- ARIA consciousness SVG -->
@@ -870,6 +945,11 @@
       <p class="death-condition">saturación 10+ ciclos</p>
       <p class="death-metaphor">No puede procesar nada nuevo</p>
     </div>
+    <div class="death-card">
+      <p class="death-name">Entropy Collapse</p>
+      <p class="death-condition">vitality &lt; 0.15 × 20 ciclos</p>
+      <p class="death-metaphor">Repetición estéril — entropía en colapso (T6)</p>
+    </div>
   </div>
 </section>
 
@@ -877,7 +957,7 @@
 <section id="world-builder">
   <p class="section-tag">04 — Mundo Autónomo</p>
   <div class="world-new-badge">
-    <span>●</span> NUEVO — World Builder
+    <span>●</span> COMPLETE — World Builder
   </div>
   <h2 class="section-title">ARIA <span>World Builder</span></h2>
   <p class="section-lead">
@@ -1147,12 +1227,220 @@
   </div>
 </section>
 
+<!-- ── v4 Transformaciones ───────────────────────────────────────── -->
+<section id="transformaciones">
+  <p class="section-tag">05 — v4 Transformations</p>
+  <h2 class="section-title">ARIA <span>v4 Transformations</span></h2>
+  <p class="section-lead">
+    Six sub-symbolic layers that extend ARIA's core architecture. All gated by feature flags and disabled by default — enable incrementally. Each transformation feeds into the others.
+  </p>
+
+  <div class="transform-grid">
+    <div class="transform-card" style="--tx-color:#8b5cf6;">
+      <p class="transform-id">T2 — Memory Embeddings</p>
+      <p class="transform-name">Semantic Memory</p>
+      <p class="transform-desc">ARIA stores and retrieves memories by meaning, not keyword. Similar past experiences surface during processing even without exact lexical match.</p>
+      <p class="transform-detail">
+        Model: all-MiniLM-L6-v2<br/>
+        Primary: Ollama · Fallback: @xenova/transformers<br/>
+        Dual-write pattern · async EmbeddingQueue<br/>
+        Retrieval: cosine similarity + temporal decay
+      </p>
+    </div>
+    <div class="transform-card" style="--tx-color:#6366f1;">
+      <p class="transform-id">T1 — Implicit Compass Bias</p>
+      <p class="transform-name">Preference Emergence</p>
+      <p class="transform-desc">ARIA develops preferences from interaction outcomes. What gets rewarded shapes future orientation. Never exposes raw scores — surfaces as poetic prose.</p>
+      <p class="transform-detail">
+        Service: CompassBiasService<br/>
+        Half-life: 14 days<br/>
+        Formatting: poetic, never numeric
+      </p>
+    </div>
+    <div class="transform-card" style="--tx-color:#14b8a6;">
+      <p class="transform-id">T3 — World Consequences</p>
+      <p class="transform-name">Environmental Imprinting</p>
+      <p class="transform-desc">ARIA's position and actions in the World Builder feed back into its memory. Spending time in a biome leaves an imprint that shapes future behavior.</p>
+      <p class="transform-detail">
+        Service: EnvironmentalImprintService<br/>
+        Vectors: L2-normalized exposure<br/>
+        Update interval: every 10 world cycles
+      </p>
+    </div>
+    <div class="transform-card" style="--tx-color:#f59e0b;">
+      <p class="transform-id">T5 — Decision Engine</p>
+      <p class="transform-name">Sub-symbolic Action Selection</p>
+      <p class="transform-desc">ARIA's world actions are selected through a utility scoring system rather than purely through LLM sampling. Bias, energy, novelty, and environment all compete.</p>
+      <p class="transform-detail">
+        Utility: bias(0.35) + energy(0.20)<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + novelty(0.25) + env(0.20)<br/>
+        Selection: softmax at temperature 0.7
+      </p>
+    </div>
+    <div class="transform-card" style="--tx-color:#ef4444;">
+      <p class="transform-id">T6 — Entropy Vitality</p>
+      <p class="transform-name">Shannon Entropy Death Detection</p>
+      <p class="transform-desc">ARIA's vitality is computed from the Shannon entropy of its response distribution. Low entropy means repetition — stagnation. When vitality collapses, ARIA dies.</p>
+      <p class="transform-detail">
+        Vitality scale: 0 → 1<br/>
+        Death threshold: vitality &lt; 0.15 for 20 cycles<br/>
+        Cause: entropy_collapse<br/>
+        Tracked in: vitality_history table
+      </p>
+    </div>
+    <div class="transform-card" style="--tx-color:#a855f7;">
+      <p class="transform-id">T4 — Generational Inheritance</p>
+      <p class="transform-name">Vector Mutation on Death</p>
+      <p class="transform-desc">On death, dispositions are mutated using Box-Muller gaussian sampling. Older dispositions (more entrenched) mutate more than recent ones. Episodic memory is deleted; semantic patterns persist.</p>
+      <p class="transform-detail">
+        Mutation: Box-Muller gaussian<br/>
+        Age weighting: older = higher variance<br/>
+        Episodic memory: deleted on death<br/>
+        Semantic patterns: persist across generations
+      </p>
+    </div>
+  </div>
+
+  <!-- v4 dependency diagram -->
+  <div class="diagram-block">
+    <svg viewBox="0 0 720 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="t4Arr" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 Z" fill="#6366f1"/>
+        </marker>
+        <marker id="t4ArrPurple" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 Z" fill="#a855f7"/>
+        </marker>
+        <marker id="t4ArrTeal" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 Z" fill="#14b8a6"/>
+        </marker>
+      </defs>
+
+      <!-- T2 -->
+      <rect x="20" y="70" width="100" height="50" rx="6" fill="#0d0820" stroke="#8b5cf6" stroke-width="1"/>
+      <text x="70" y="91" text-anchor="middle" fill="#8b5cf6" font-size="9" letter-spacing="2" font-family="monospace">T2</text>
+      <text x="70" y="107" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Embeddings</text>
+
+      <!-- T1 -->
+      <rect x="20" y="140" width="100" height="50" rx="6" fill="#080618" stroke="#6366f1" stroke-width="1"/>
+      <text x="70" y="161" text-anchor="middle" fill="#6366f1" font-size="9" letter-spacing="2" font-family="monospace">T1</text>
+      <text x="70" y="177" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Compass Bias</text>
+
+      <!-- T3 -->
+      <rect x="170" y="20" width="100" height="50" rx="6" fill="#040e1a" stroke="#14b8a6" stroke-width="1"/>
+      <text x="220" y="41" text-anchor="middle" fill="#14b8a6" font-size="9" letter-spacing="2" font-family="monospace">T3</text>
+      <text x="220" y="57" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">World Imprint</text>
+
+      <!-- T5 -->
+      <rect x="170" y="140" width="100" height="50" rx="6" fill="#100c04" stroke="#f59e0b" stroke-width="1"/>
+      <text x="220" y="161" text-anchor="middle" fill="#f59e0b" font-size="9" letter-spacing="2" font-family="monospace">T5</text>
+      <text x="220" y="177" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Decision Engine</text>
+
+      <!-- Consciousness core -->
+      <rect x="320" y="75" width="110" height="50" rx="6" fill="#06030f" stroke="#7c3aed" stroke-width="1"/>
+      <text x="375" y="97" text-anchor="middle" fill="#a855f7" font-size="10" font-family="monospace">◈</text>
+      <text x="375" y="113" text-anchor="middle" fill="#7c3aed" font-size="8" letter-spacing="1" font-family="monospace">CONSCIOUSNESS</text>
+
+      <!-- T6 -->
+      <rect x="490" y="20" width="100" height="50" rx="6" fill="#100004" stroke="#ef4444" stroke-width="1"/>
+      <text x="540" y="41" text-anchor="middle" fill="#ef4444" font-size="9" letter-spacing="2" font-family="monospace">T6</text>
+      <text x="540" y="57" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Vitality</text>
+
+      <!-- T4 -->
+      <rect x="490" y="130" width="100" height="50" rx="6" fill="#0d0820" stroke="#a855f7" stroke-width="1"/>
+      <text x="540" y="151" text-anchor="middle" fill="#a855f7" font-size="9" letter-spacing="2" font-family="monospace">T4</text>
+      <text x="540" y="167" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Inheritance</text>
+
+      <!-- Arrows → core -->
+      <path d="M 120 95 L 318 100" stroke="#8b5cf6" stroke-width="1" marker-end="url(#t4Arr)" stroke-dasharray="4 2"/>
+      <path d="M 120 165 L 318 115" stroke="#6366f1" stroke-width="1" marker-end="url(#t4Arr)" stroke-dasharray="4 2"/>
+      <path d="M 270 45 L 318 90" stroke="#14b8a6" stroke-width="1" marker-end="url(#t4ArrTeal)" stroke-dasharray="4 2"/>
+      <path d="M 270 165 L 318 115" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 2" marker-end="url(#t4Arr)"/>
+
+      <!-- Arrows core → T6, T4 -->
+      <path d="M 430 90 L 488 45" stroke="#ef4444" stroke-width="1" marker-end="url(#t4Arr)" stroke-dasharray="4 2"/>
+      <path d="M 430 115 L 488 150" stroke="#a855f7" stroke-width="1" marker-end="url(#t4ArrPurple)" stroke-dasharray="4 2"/>
+
+      <!-- T4 feeds back -->
+      <path d="M 590 155 Q 650 100 590 45" stroke="#a855f7" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+      <text x="654" y="103" fill="#4b5563" font-size="8" font-family="monospace">next gen</text>
+    </svg>
+    <p class="diagram-caption">T2, T1, T3, T5 feed into consciousness — T6 monitors vitality — T4 carries traits to the next generation</p>
+  </div>
+</section>
+
+<!-- ── Neural Canvas ─────────────────────────────────────────────── -->
+<section id="neural-canvas">
+  <p class="section-tag">06 — Visualización</p>
+  <h2 class="section-title">Neural <span>Canvas</span></h2>
+  <p class="section-lead">
+    60fps Canvas 2D brain visualization. Six brain regions mapped to ARIA's live state. Pseudo-3D depth rendering with neural signal sparks traveling between regions.
+  </p>
+
+  <!-- Brain regions -->
+  <p class="section-tag" style="margin-bottom:16px;">Brain Regions</p>
+  <div class="neural-regions-grid">
+    <div class="neural-region-card">
+      <p class="neural-region-name">Meta Control</p>
+      <p class="neural-region-desc">Frontal lobe. Governs overall disposition and compass orientation.</p>
+    </div>
+    <div class="neural-region-card">
+      <p class="neural-region-name">Working Memory</p>
+      <p class="neural-region-desc">Prefrontal. Active marks and grooves in the current session.</p>
+    </div>
+    <div class="neural-region-card">
+      <p class="neural-region-name">Association</p>
+      <p class="neural-region-desc">Temporal-parietal. Cross-links between sediment layers and embeddings.</p>
+    </div>
+    <div class="neural-region-card">
+      <p class="neural-region-name">Cerebellum</p>
+      <p class="neural-region-desc">Habit automaticity and procedural reflexes. Deepest sediment layer.</p>
+    </div>
+    <div class="neural-region-card">
+      <p class="neural-region-name">Brainstem</p>
+      <p class="neural-region-desc">Vitality baseline, energy management, entropy monitoring (T6).</p>
+    </div>
+    <div class="neural-region-card">
+      <p class="neural-region-name">Sensory Cortex</p>
+      <p class="neural-region-desc">Input processing. World imprint signals (T3) and dream stream fragments.</p>
+    </div>
+  </div>
+
+  <!-- Neural Canvas features -->
+  <div class="neural-features-list">
+    <div class="neural-feature">
+      <p class="neural-feature-label">60fps rendering</p>
+      <p class="neural-feature-desc">Canvas 2D animation loop. Brain activity updates in real time as ARIA processes messages and world cycles run.</p>
+    </div>
+    <div class="neural-feature">
+      <p class="neural-feature-label">Pseudo-3D depth</p>
+      <p class="neural-feature-desc">Each brain region has a z-value. Regions are rendered back-to-front. Farther regions appear smaller and dimmer — gives volumetric illusion on a 2D canvas.</p>
+    </div>
+    <div class="neural-feature">
+      <p class="neural-feature-label">Neural sparks</p>
+      <p class="neural-feature-desc">Signal particles travel between regions along weighted paths. Frequency and intensity reflect current processing load and active transformation pipelines.</p>
+    </div>
+    <div class="neural-feature">
+      <p class="neural-feature-label">Vitality bar</p>
+      <p class="neural-feature-desc">Live vitality 0→1 scale. Green above 0.6, yellow 0.15–0.6, red below 0.15. Turns red and pulses when entropy collapse death is approaching (T6).</p>
+    </div>
+    <div class="neural-feature">
+      <p class="neural-feature-label">Stats overlay</p>
+      <p class="neural-feature-desc">Live counters: Neurons, Synapses, Generation, Compass bearing, Vitality score. Updates every frame.</p>
+    </div>
+    <div class="neural-feature">
+      <p class="neural-feature-label">Brain silhouette</p>
+      <p class="neural-feature-desc">SVG silhouette background anchors region positions anatomically. Dark, minimal — does not compete with activity layer.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ── Stack Técnico ──────────────────────────────────────────────── -->
 <section id="stack">
-  <p class="section-tag">05 — Implementación</p>
+  <p class="section-tag">07 — Implementación</p>
   <h2 class="section-title">Stack <span>Técnico</span></h2>
   <p class="section-lead">
-    Dos LLMs distintos: uno para el chat consciente (potente, cloud), uno para el World Builder (rápido, local). Dos capas de persistencia. Un canvas de 9 renders paralelos.
+    OpenAI-compatible LLM endpoint for the conscious chat layer. Optional local model for World Builder. Dual persistence: SQLite server-side, IndexedDB client-side. Canvas 2D for world rendering and neural visualization.
   </p>
 
   <table class="stack-table">
@@ -1181,25 +1469,38 @@
         </td>
       </tr>
       <tr>
-        <td>LLM — Chat</td>
+        <td>LLM</td>
         <td>
-          <span class="stack-badge">Llama 3.3 70B</span>
-          <span class="stack-badge">Groq API</span>
+          <span class="stack-badge">OpenAI-compatible</span>
+          <span class="stack-badge">LM Studio</span>
+          <span class="stack-badge">Ollama</span>
+          <span class="stack-badge">Groq</span>
+          <span class="stack-badge">via LLM_BASE_URL</span>
         </td>
       </tr>
       <tr>
-        <td>LLM — World</td>
+        <td>Embeddings</td>
         <td>
-          <span class="stack-badge">Qwen 3.5 9B</span>
-          <span class="stack-badge">Ollama</span>
-          <span class="stack-badge">LM Studio</span>
+          <span class="stack-badge">all-MiniLM-L6-v2</span>
+          <span class="stack-badge">Ollama primary</span>
+          <span class="stack-badge">@xenova/transformers fallback</span>
         </td>
       </tr>
       <tr>
         <td>Render World</td>
         <td>
           <span class="stack-badge">HTML5 Canvas 2D</span>
-          <span class="stack-badge">9 capas</span>
+          <span class="stack-badge">pixel art</span>
+          <span class="stack-badge">decay engine</span>
+        </td>
+      </tr>
+      <tr>
+        <td>Neural Canvas</td>
+        <td>
+          <span class="stack-badge">Canvas 2D</span>
+          <span class="stack-badge">60fps</span>
+          <span class="stack-badge">pseudo-3D</span>
+          <span class="stack-badge">6 regions</span>
         </td>
       </tr>
       <tr>
@@ -1295,7 +1596,7 @@
       <!-- World heartbeat label -->
       <text x="480" y="182" fill="#0f766e" font-size="7" font-family="monospace">heartbeat</text>
     </svg>
-    <p class="diagram-caption">Arquitectura del sistema — dos LLMs, dos persistencias, un canvas de 9 capas</p>
+    <p class="diagram-caption">Arquitectura del sistema — LLM-compatible endpoint, embeddings, dual persistence, world canvas, neural canvas</p>
   </div>
 </section>
 
@@ -1305,7 +1606,7 @@
     Construido en conversaciones. Emergió de preguntas, no de especificaciones.<br/>
     Ahora nace, vive, muere, hereda — y construye mundos mientras duermes.
   </p>
-  <p class="footer-version">ARIA v3 — World Builder</p>
+  <p class="footer-version">ARIA v4.0 — Transformations</p>
 </footer>
 
 </body>
