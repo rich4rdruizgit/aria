@@ -14,7 +14,9 @@ import * as schema from '@/server/db/schema';
 import { generateResponse } from '@/server/services/llm-service';
 import { ServerResonanceService } from '@/server/services/resonance-service';
 import { LifecycleService, SENESCENCE_THRESHOLD } from '@/server/services/lifecycle-service';
-import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled } from '@/shared/utils/feature-flags';
+import { isLifecycleEnabled, isEmbeddingsEnabled, isCompassBiasEnabled, isDecisionEngineEnabled } from '@/shared/utils/feature-flags';
+import { getDecisionEngine, CANDIDATE_ACTIONS } from '@/server/services/decision-engine';
+import type { ScoredAction } from '@/server/services/decision-engine';
 import { embeddingQueue } from '@/server/services/embedding-service';
 import { createMemoryRetrievalService } from '@/server/services/memory-retrieval-service';
 import { createCompassBiasService } from '@/server/services/compass-bias-service';
@@ -1033,8 +1035,42 @@ export async function processMessage(
     senescenceFragment,
   );
 
+  // 4b. Decision engine (T5 — ARIA v4)
+  // Selects an action sub-symbolically BEFORE the LLM call.
+  // The LLM only verbalizes the already-made decision.
+  let selectedDecision: ScoredAction | null = null;
+  let finalConsciousPrompt = consciousPrompt;
+
+  if (isDecisionEngineEnabled()) {
+    // Build DecisionEngineState from loaded state
+    // - energy: proxy from compass magnitude (high magnitude = high energy)
+    // - biasField: already computed above if compass bias is on
+    let decisionBiasField = null;
+    if (isCompassBiasEnabled()) {
+      const compassBiasService = getCompassBiasService(db);
+      decisionBiasField = await compassBiasService.computeBiasField(userMessage);
+    }
+
+    const decisionState = {
+      contextEmbedding: null as Float32Array | null,
+      currentEnergy: state.compass.magnitude,
+      recentActionTypes: state.compass.history
+        .slice(-6)
+        .map((h) => h.direction),
+      currentBiome: state.environment.terrain,
+      biasField: decisionBiasField,
+    };
+
+    const engine = getDecisionEngine();
+    selectedDecision = engine.selectAction(decisionState, CANDIDATE_ACTIONS);
+
+    // Inject decision into conscious prompt
+    const decisionLine = `\nARIA ha orientado su respuesta hacia: ${selectedDecision.action.description} (confianza: ${(selectedDecision.confidence * 100).toFixed(0)}%)`;
+    finalConsciousPrompt = consciousPrompt + decisionLine;
+  }
+
   // 5. Call LLM with conscious prompt + history
-  const rawReply = await generateResponse(consciousPrompt, state.messageHistory);
+  const rawReply = await generateResponse(finalConsciousPrompt, state.messageHistory);
 
   // 6. Parse response and extract meta
   const { cleanReply, meta } = parseAriaMeta(rawReply);
@@ -1100,6 +1136,21 @@ export async function processMessage(
         generation: generationNumber,
       })
       .catch((e) => console.error('[ARIA:bias] recordOutcome error:', e));
+
+    // 10c. Record T5 decision engine outcome (T5 — ARIA v4)
+    // Records the selected action type separately so the bias field
+    // can learn the T5 vocabulary (explore/build/rest/engage/reflect/confront).
+    if (isDecisionEngineEnabled() && selectedDecision) {
+      compassBiasService
+        .recordOutcome({
+          actionType: selectedDecision.action.type,
+          userMessage,
+          outcomeValence: compassDelta.magnitude_delta,
+          outcomeMagnitude: selectedDecision.confidence,
+          generation: generationNumber,
+        })
+        .catch((e) => console.error('[ARIA:decision] recordOutcome error:', e));
+    }
   }
 
   // 11. Lifecycle check — death detection (if enabled)
