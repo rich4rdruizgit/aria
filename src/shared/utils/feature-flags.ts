@@ -19,3 +19,8 @@ export function isEmbeddingsEnabled(): boolean {
 export function isCompassBiasEnabled(): boolean {
   return process.env['ARIA_COMPASS_BIAS_ENABLED'] === 'true';
 }
+
+/** Whether the environmental imprinting pipeline (world → memory) is active */
+export function isWorldImprintEnabled(): boolean {
+  return process.env['ARIA_WORLD_IMPRINT_ENABLED'] === 'true';
+}

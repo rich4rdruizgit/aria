@@ -35,6 +35,11 @@ import {
   type HeartbeatStats,
   type IntervalHint,
 } from './ollama-client';
+import {
+  environmentalImprintService,
+  IMPRINT_HISTORY_WINDOW,
+} from '@/server/services/environmental-imprint-service';
+import { isWorldImprintEnabled } from '@/shared/utils/feature-flags';
 
 // ── Configuration ────────────────────────────────────────────────
 
@@ -110,6 +115,12 @@ export class WorldOrchestrator {
     consecutive_weather_cycles: 0,
   };
   private activeSignals: SubconsciousSignal[] = [];
+
+  /**
+   * Ring buffer of recent ARIA positions for environmental imprinting.
+   * Capped at IMPRINT_HISTORY_WINDOW * 2 to bound memory usage.
+   */
+  private positionHistory: Position[] = [];
 
   /** Read pillars from the shared consciousness store. */
   private get pillarState(): PillarState {
@@ -265,6 +276,7 @@ export class WorldOrchestrator {
       consecutive_weather_cycles: 0,
     };
     this.activeSignals = [];
+    this.positionHistory = [];
 
     // Persist
     await this.storage.saveWorldState(newWorld);
@@ -476,6 +488,23 @@ export class WorldOrchestrator {
       this.cycleContext.consecutive_weather_cycles =
         currentState.atmosphere.consecutive_weather_cycles;
 
+      // 10b. Track position history for environmental imprinting
+      this.positionHistory.push({ ...currentState.aria_position });
+      const maxHistory = IMPRINT_HISTORY_WINDOW * 2;
+      if (this.positionHistory.length > maxHistory) {
+        this.positionHistory = this.positionHistory.slice(-maxHistory);
+      }
+
+      // 10c. Environmental imprinting — world → memory feedback
+      if (isWorldImprintEnabled()) {
+        const avgEnergy = this.computeAverageEnergy();
+        environmentalImprintService
+          .imprint(currentState, this.positionHistory, avgEnergy, cycleNumber)
+          .catch((err) => {
+            console.warn('[WorldOrchestrator] Environmental imprint failed:', err);
+          });
+      }
+
       // 11. Persist state
       this.worldState = currentState;
       await this.storage.saveWorldState(currentState);
@@ -550,6 +579,22 @@ export class WorldOrchestrator {
       }
     }
     return snapshot;
+  }
+
+  /**
+   * Compute the average pillar value (0–1) as a proxy for ARIA's
+   * overall energy state at imprint time.
+   */
+  private computeAverageEnergy(): number {
+    const pillars = this.pillarState;
+    const values: number[] = [];
+    for (const value of Object.values(pillars)) {
+      if (typeof value === 'object' && value !== null && 'current' in value) {
+        values.push((value as { current: number }).current);
+      }
+    }
+    if (values.length === 0) return 0.5;
+    return values.reduce((sum, v) => sum + v, 0) / values.length;
   }
 
   // ── Death Detection ────────────────────────────────────────────
