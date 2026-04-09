@@ -273,6 +273,21 @@ export function runMigrations(dbPath?: string): void {
       }
     }
 
+    // T4: Add vector-inheritance columns to sediment_dispositions (idempotent)
+    const T4_ALTER_STATEMENTS = [
+      'ALTER TABLE sediment_dispositions ADD COLUMN inherited INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE sediment_dispositions ADD COLUMN avg_valence REAL NOT NULL DEFAULT 0.0',
+      'ALTER TABLE sediment_dispositions ADD COLUMN parent_disposition_id TEXT',
+    ];
+
+    for (const stmt of T4_ALTER_STATEMENTS) {
+      try {
+        db.exec(stmt);
+      } catch (e: any) {
+        if (!e.message.includes('duplicate column')) throw e;
+      }
+    }
+
     // Add indexes for lifecycle columns
     for (const stmt of ALTER_INDEXES) {
       db.exec(stmt);
